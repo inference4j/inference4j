@@ -372,6 +372,58 @@ def kitten_tts():
                   helper.make_tensor_value_info("durations", INT64, ["tokens"])])
 
 
+def kokoro_tts():
+    """Kokoro's contract: input_ids [1, T], style [1, 256], speed [1] -> waveform [1, samples], no durations.
+
+    Every token lasts 4 samples, each (style[0, 0] + 0.001 * ids[t]) * speed.
+    """
+    nodes = [
+        const("two", [2], np.int64),
+        const("milli", 0.001),
+        const("frame_shape", [1, 1, 4], np.int64),
+        const("flat_row", [1, -1], np.int64),
+        const("flat", [-1], np.int64),
+        const("first", 0, np.int64),
+        helper.make_node("Cast", ["input_ids"], ["ids_float"], to=FLOAT),
+        helper.make_node("Mul", ["ids_float", "milli"], ["offset"]),
+        helper.make_node("Reshape", ["style", "flat"], ["style_flat"]),
+        helper.make_node("Gather", ["style_flat", "first"], ["style0"]),
+        helper.make_node("Add", ["offset", "style0"], ["value"]),
+        helper.make_node("Mul", ["value", "speed"], ["scaled"]),
+        helper.make_node("Unsqueeze", ["scaled", "two"], ["scaled_column"]),
+        helper.make_node("Expand", ["scaled_column", "frame_shape"], ["samples"]),
+        helper.make_node("Reshape", ["samples", "flat_row"], ["waveform"]),
+    ]
+    return model("kokoro_tts", nodes,
+                 [helper.make_tensor_value_info("input_ids", INT64, [1, "tokens"]),
+                  helper.make_tensor_value_info("style", FLOAT, [1, 256]),
+                  helper.make_tensor_value_info("speed", FLOAT, [1])],
+                 [helper.make_tensor_value_info("waveform", FLOAT, [1, "samples"])])
+
+
+FIXTURES = {
+    "tokens-echo": lambda: tokens_echo(False),
+    "tokens-echo-types": lambda: tokens_echo(True),
+    "tokens-onehot": lambda: tokens_onehot(False),
+    "tokens-onehot-types": lambda: tokens_onehot(True),
+    "tokens-passage-sum": tokens_passage_sum,
+    "depth-channel-sum": depth_channel_sum,
+    "sam2-encoder": sam2_encoder,
+    "sam2-decoder": sam2_decoder,
+    "yolov8-one-person": yolov8_one_person,
+    "yolo26-one-person": yolo26_one_person,
+    "rtmo-people": rtmo_people,
+    "wav2vec2-abc": wav2vec2_abc,
+    "silero-vad": silero_vad,
+    "clip-vision": clip_vision,
+    "clip-text": clip_text,
+    "clip-text-fixed": clip_text_fixed,
+    "classifier-nhwc": classifier_nhwc,
+    "kitten-tts": kitten_tts,
+    "kokoro-tts": kokoro_tts,
+}
+
+
 def main():
     out = sys.argv[1] if len(sys.argv) > 1 else os.path.dirname(os.path.abspath(__file__))
     os.makedirs(out, exist_ok=True)
