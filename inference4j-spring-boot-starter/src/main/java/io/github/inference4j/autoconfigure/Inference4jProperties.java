@@ -215,6 +215,8 @@ public class Inference4jProperties {
 
 		private TaskProperties vad = new TaskProperties("inference4j/silero-vad");
 
+		private SpeechSynthesizerProperties speechSynthesizer = new SpeechSynthesizerProperties();
+
 		public TaskProperties getSpeechRecognizer() {
 			return speechRecognizer;
 		}
@@ -229,6 +231,112 @@ public class Inference4jProperties {
 
 		public void setVad(TaskProperties vad) {
 			this.vad = vad;
+		}
+
+		public SpeechSynthesizerProperties getSpeechSynthesizer() {
+			return speechSynthesizer;
+		}
+
+		public void setSpeechSynthesizer(SpeechSynthesizerProperties speechSynthesizer) {
+			this.speechSynthesizer = speechSynthesizer;
+		}
+
+	}
+
+	/**
+	 * The text-to-speech synthesizer: which wrapper builds the bean, which model it loads, and its default voice,
+	 * speed and chunk size. Unset settings keep the builder's defaults.
+	 *
+	 * <p>When {@code model-id} is not set, the chosen model's own default repository is used, so switching
+	 * {@code model} to {@code kokoro} alone loads {@code inference4j/kokoro-82m-v1.0}.
+	 */
+	public static class SpeechSynthesizerProperties extends TaskProperties {
+
+		/** The synthesizer to build. */
+		private SpeechSynthesizerModel model = SpeechSynthesizerModel.KITTEN;
+
+		/** The default voice, by id or name; unset keeps the model's default voice. */
+		private String voice;
+
+		/** The default speaking rate: 1 is normal, above 1 faster; unset keeps the model's default (1). */
+		private Float speed;
+
+		/**
+		 * The most phonemes one model call speaks, so streamed chunks arrive sooner; unset keeps the model's own
+		 * limit.
+		 */
+		private Integer maxChunkPhonemes;
+
+		public SpeechSynthesizerModel getModel() {
+			return model;
+		}
+
+		public void setModel(SpeechSynthesizerModel model) {
+			this.model = model;
+		}
+
+		public String getVoice() {
+			return voice;
+		}
+
+		public void setVoice(String voice) {
+			this.voice = voice;
+		}
+
+		public Float getSpeed() {
+			return speed;
+		}
+
+		public void setSpeed(Float speed) {
+			this.speed = speed;
+		}
+
+		public Integer getMaxChunkPhonemes() {
+			return maxChunkPhonemes;
+		}
+
+		public void setMaxChunkPhonemes(Integer maxChunkPhonemes) {
+			this.maxChunkPhonemes = maxChunkPhonemes;
+		}
+
+		/**
+		 * Returns the configured model id, or the model's default repository when none is set.
+		 */
+		@Override
+		public String getModelId() {
+			String modelId = super.getModelId();
+			if (modelId != null && !modelId.isBlank()) {
+				return modelId;
+			}
+			return model.getDefaultModelId();
+		}
+
+	}
+
+	/**
+	 * The text-to-speech models the starter can build a {@code SpeechSynthesizer} from.
+	 */
+	public enum SpeechSynthesizerModel {
+
+		/** Kitten TTS 2 through {@code KittenSynthesizer}: nano, 17 MB, 10 voices (Apache-2.0). */
+		KITTEN("inference4j/kitten-tts-2-nano-en"),
+
+		/** Kokoro 82M v1.0 through {@code KokoroSynthesizer}: 92 MB, 28 voices (Apache-2.0). */
+		KOKORO("inference4j/kokoro-82m-v1.0");
+
+		private final String defaultModelId;
+
+		SpeechSynthesizerModel(String defaultModelId) {
+			this.defaultModelId = defaultModelId;
+		}
+
+		/**
+		 * Returns the model loaded when {@code model-id} is not set.
+		 *
+		 * @return the default HuggingFace model id for this model
+		 */
+		public String getDefaultModelId() {
+			return defaultModelId;
 		}
 
 	}

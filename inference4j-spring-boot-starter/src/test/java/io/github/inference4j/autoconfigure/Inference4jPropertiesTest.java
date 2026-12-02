@@ -132,6 +132,39 @@ class Inference4jPropertiesTest {
     }
 
     @Test
+    void defaultsAudioSpeechSynthesizerIsKittenNano() {
+        Inference4jProperties.SpeechSynthesizerProperties tts = new Inference4jProperties().getAudio()
+                .getSpeechSynthesizer();
+
+        assertThat(tts.isEnabled()).isFalse();
+        assertThat(tts.getModel()).isEqualTo(Inference4jProperties.SpeechSynthesizerModel.KITTEN);
+        assertThat(tts.getModelId()).isEqualTo("inference4j/kitten-tts-2-nano-en");
+        assertThat(tts.getVoice()).isNull();
+        assertThat(tts.getSpeed()).isNull();
+        assertThat(tts.getMaxChunkPhonemes()).isNull();
+    }
+
+    @Test
+    void speechSynthesizerPropertiesBindFromRelaxedNames() {
+        new ApplicationContextRunner()
+                .withUserConfiguration(PropertiesConfig.class)
+                .withPropertyValues(
+                        "inference4j.audio.speech-synthesizer.model=kokoro",
+                        "inference4j.audio.speech-synthesizer.voice=bf_emma",
+                        "inference4j.audio.speech-synthesizer.speed=1.2",
+                        "inference4j.audio.speech-synthesizer.max-chunk-phonemes=100")
+                .run(ctx -> {
+                    Inference4jProperties.SpeechSynthesizerProperties tts =
+                            ctx.getBean(Inference4jProperties.class).getAudio().getSpeechSynthesizer();
+                    assertThat(tts.getModel()).isEqualTo(Inference4jProperties.SpeechSynthesizerModel.KOKORO);
+                    assertThat(tts.getModelId()).isEqualTo("inference4j/kokoro-82m-v1.0");
+                    assertThat(tts.getVoice()).isEqualTo("bf_emma");
+                    assertThat(tts.getSpeed()).isEqualTo(1.2f);
+                    assertThat(tts.getMaxChunkPhonemes()).isEqualTo(100);
+                });
+    }
+
+    @Test
     void setEnabled_overridesDefault() {
         Inference4jProperties.TaskProperties task = new Inference4jProperties.TaskProperties();
 

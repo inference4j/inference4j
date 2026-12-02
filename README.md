@@ -115,6 +115,14 @@ try (var vad = SileroVadDetector.builder().build()) {
 }
 ```
 
+### Text-to-Speech
+
+```java
+try (var tts = KittenSynthesizer.builder().build()) {
+    AudioWriter.write(tts.synthesize("Marie Curie won two Nobel prizes."), Path.of("curie.wav"));
+}
+```
+
 ### Text Detection
 
 ```java
@@ -323,6 +331,7 @@ We believe the Java AI ecosystem is stronger when tools do one thing well. infer
 |---|---|---|
 | Speech-to-Text | Moonshine v2 (tiny, small, medium), Wav2Vec2 | `SpeechRecognizer` |
 | Voice Activity Detection | Silero VAD | `VoiceActivityDetector` |
+| Text-to-Speech (English) | Kitten TTS 2 nano, Kokoro 82M | `SpeechSynthesizer` |
 
 ### Generative AI (onnxruntime-genai)
 

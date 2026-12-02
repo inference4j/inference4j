@@ -253,6 +253,21 @@ interface. Tracked in [#197](https://github.com/inference4j/inference4j/issues/1
       ([#193](https://github.com/inference4j/inference4j/issues/193), [#194](https://github.com/inference4j/inference4j/issues/194))
 - [ ] **Detector benchmarks** ([#191](https://github.com/inference4j/inference4j/issues/191))
 
+### Speech: text-to-speech
+
+English text-to-speech on CPU behind one `SpeechSynthesizer` interface, with a Java port of misaki's English
+phonemizer instead of espeak-ng. Tracked in [#250](https://github.com/inference4j/inference4j/issues/250); see
+[Text-to-Speech](use-cases/text-to-speech.md).
+
+- [x] **`EnglishPhonemizer`** — text normalization, misaki lexicons, homographs by part of speech, CMUdict and a
+      neural fallback ([#251](https://github.com/inference4j/inference4j/issues/251))
+- [x] **Kitten TTS 2** — `SpeechSynthesizer`, `KittenSynthesizer` (nano, 17 MB, 10 voices), streaming by chunk
+      ([#252](https://github.com/inference4j/inference4j/issues/252))
+- [x] **Kokoro 82M** — `KokoroSynthesizer` (92 MB, 28 voices) ([#253](https://github.com/inference4j/inference4j/issues/253))
+- [x] **Spring Boot and docs** — `inference4j.audio.speech-synthesizer.*` properties
+      ([#254](https://github.com/inference4j/inference4j/issues/254))
+- [ ] **Permissive part-of-speech tagger** for homographs ([#258](https://github.com/inference4j/inference4j/issues/258))
+
 ### Generative AI via onnxruntime-genai
 
 New LLM, vision-language and speech architectures come through `inference4j-genai` rather than being
@@ -267,8 +282,6 @@ and plain HuggingFace exports.
 
 - [ ] **More embedding models** — Qwen3-Embedding-0.6B (needs last-token pooling and a non-BERT input path) and
       bge-m3 (needs external-data weights); left over from [#104](https://github.com/inference4j/inference4j/issues/104)
-- [ ] **Kokoro TTS** — parked: a Java English phonemizer is too much upkeep and does not carry past English
-      ([#50](https://github.com/inference4j/inference4j/issues/50))
 - [ ] **Video object tracking** — SAM 2.1 memory modules; experiment, needs a four-module export first ([#137](https://github.com/inference4j/inference4j/issues/137))
 - [ ] **Semantic segmentation** — SegFormer; reuses the `SegmentationMask` type from [#108](https://github.com/inference4j/inference4j/issues/108)
 - [ ] **Super-resolution** — Real-ESRGAN. Needs denormalization before `TensorImages.toRgb`
@@ -326,6 +339,7 @@ and plain HuggingFace exports.
 | Vision | Stable Diffusion (text-to-image) | Beyond — feasibility study |
 | Audio | Wav2Vec2-CTC (speech-to-text) | Done |
 | Audio | Silero VAD (voice activity detection) | Done |
-| Audio | Kokoro TTS (text-to-speech) | Parked |
+| Audio | Kokoro 82M (text-to-speech, English) | 0.15.0 |
+| Audio | Kitten TTS 2 nano (text-to-speech, English) | 0.15.0 |
 | Audio | Moonshine v2 (speech-to-text, live transcription) | Done |
 | Audio | Whisper (autoregressive speech-to-text) | Done via inference4j-genai |

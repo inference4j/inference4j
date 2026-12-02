@@ -15,10 +15,16 @@
  */
 package io.github.inference4j.autoconfigure;
 
+import io.github.inference4j.audio.KittenSynthesizer;
+import io.github.inference4j.audio.KokoroSynthesizer;
 import io.github.inference4j.audio.SileroVadDetector;
 import io.github.inference4j.audio.SpeechRecognizer;
+import io.github.inference4j.audio.SpeechSynthesizer;
 import io.github.inference4j.audio.VoiceActivityDetector;
 import io.github.inference4j.audio.Wav2Vec2Recognizer;
+import io.github.inference4j.autoconfigure.Inference4jProperties.SpeechSynthesizerProperties;
+import io.github.inference4j.phonemizer.EnglishPhonemizer;
+import io.github.inference4j.phonemizer.Phonemizer;
 
 import org.springframework.boot.autoconfigure.AutoConfiguration;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnClass;
@@ -30,6 +36,10 @@ import org.springframework.context.annotation.Lazy;
 
 /**
  * Auto-configuration for inference4j audio tasks.
+ *
+ * <p>The speech synthesizer gets its phonemizer from the context: a shared {@link EnglishPhonemizer} unless the
+ * application defines its own {@link Phonemizer} bean. The synthesizer does not close an injected phonemizer; the
+ * context closes it on shutdown.
  */
 @AutoConfiguration
 @ConditionalOnClass(Wav2Vec2Recognizer.class)
@@ -54,6 +64,54 @@ public class Inference4jAudioAutoConfiguration {
 		return SileroVadDetector.builder()
 			.modelId(properties.getAudio().getVad().getModelId())
 			.build();
+	}
+
+	@Bean
+	@Lazy
+	@ConditionalOnMissingBean(Phonemizer.class)
+	@ConditionalOnProperty(prefix = "inference4j.audio.speech-synthesizer", name = "enabled", havingValue = "true")
+	public EnglishPhonemizer englishPhonemizer() {
+		return EnglishPhonemizer.builder().build();
+	}
+
+	@Bean
+	@Lazy
+	@ConditionalOnMissingBean(SpeechSynthesizer.class)
+	@ConditionalOnProperty(prefix = "inference4j.audio.speech-synthesizer", name = "enabled", havingValue = "true")
+	public SpeechSynthesizer speechSynthesizer(Inference4jProperties properties, Phonemizer phonemizer) {
+		SpeechSynthesizerProperties tts = properties.getAudio().getSpeechSynthesizer();
+		return switch (tts.getModel()) {
+			case KITTEN -> {
+				KittenSynthesizer.Builder builder = KittenSynthesizer.builder()
+					.modelId(tts.getModelId())
+					.phonemizer(phonemizer);
+				if (tts.getVoice() != null) {
+					builder.voice(tts.getVoice());
+				}
+				if (tts.getSpeed() != null) {
+					builder.speed(tts.getSpeed());
+				}
+				if (tts.getMaxChunkPhonemes() != null) {
+					builder.maxChunkPhonemes(tts.getMaxChunkPhonemes());
+				}
+				yield builder.build();
+			}
+			case KOKORO -> {
+				KokoroSynthesizer.Builder builder = KokoroSynthesizer.builder()
+					.modelId(tts.getModelId())
+					.phonemizer(phonemizer);
+				if (tts.getVoice() != null) {
+					builder.voice(tts.getVoice());
+				}
+				if (tts.getSpeed() != null) {
+					builder.speed(tts.getSpeed());
+				}
+				if (tts.getMaxChunkPhonemes() != null) {
+					builder.maxChunkPhonemes(tts.getMaxChunkPhonemes());
+				}
+				yield builder.build();
+			}
+		};
 	}
 
 }
