@@ -224,6 +224,18 @@ class EnglishPhonemizerTest {
     }
 
     @Test
+    void normalizeGivesTheTextThePhonemizerReads() {
+        try (EnglishPhonemizer normalizing = tiny().normalizeText(true).build()) {
+            String text = "Dr. Smith paid $12.50 on 2026-10-13.";
+            String normalized = normalizing.normalize(text);
+
+            assertThat(normalized).isEqualTo(normalizing.phonemizeDetailed(text).text());
+            assertThat(normalizing.normalize(normalized)).isEqualTo(normalized);
+        }
+        assertThat(phonemizer.normalize("  Dr. Smith  ")).isEqualTo("Dr. Smith");
+    }
+
+    @Test
     void emptyTextGivesNoPhonemes() {
         assertThat(phonemizer.phonemize("   ")).isEmpty();
     }

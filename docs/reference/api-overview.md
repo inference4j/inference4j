@@ -17,7 +17,7 @@
 | `io.github.inference4j.preprocessing.image` | Image transforms pipeline: `ImageTransformPipeline`, `ResizeTransform`, `CenterCropTransform`, `ImageLayout`, `Labels` |
 | `io.github.inference4j.preprocessing.audio` | `AudioTransformPipeline`, `AudioTransform`, `AudioData`, `AudioLoader`, `AudioWriter`, `AudioProcessor` |
 | `io.github.inference4j.vision` | `ResNetClassifier`, `EfficientNetClassifier`, `YoloV8Detector`, `Yolo26Detector`, `DetrDetector`, `YoloXDetector`, `PicoDetDetector`, `DetectionOps`, `PoseDetector`, `RtmoPoseDetector`, `Pose`, `Keypoint`, `Joint`, `CocoJoint`, `CraftTextDetector`, `PaddleTextDetector`, `PaddleTextRecognizer`, `TextRecognizer`, `OcrPipeline`, `DbPostProcessor`, `QuadCrop`, `TextLine`, `RecognizedText`, `Point`, `DepthAnythingEstimator`, `Sam2Segmenter`, `Prompt`, `ImageFeatures`, `ImageEmbedder`, `ImageAnnotator`, `TensorImages`, `Colormap` |
-| `io.github.inference4j.audio` | `MoonshineRecognizer`, `TranscriptionStream`, `TranscriptListener`, `TranscriptLine`, `Wav2Vec2Recognizer`, `PunctuatedSpeechRecognizer`, `SegmentedSpeechRecognizer`, `SileroVadDetector` |
+| `io.github.inference4j.audio` | `MoonshineRecognizer`, `TranscriptionStream`, `TranscriptListener`, `TranscriptLine`, `Wav2Vec2Recognizer`, `PunctuatedSpeechRecognizer`, `SegmentedSpeechRecognizer`, `SileroVadDetector`, `SpeechSynthesizer`, `KittenSynthesizer`, `SpeechOptions`, `SpeechChunk`, `Voice` |
 | `io.github.inference4j.nlp` | `DistilBertTextClassifier`, `DebertaZeroShotClassifier`, `ZeroShotTextClassifier`, `DebertaPromptInjectionDetector`, `PromptInjectionDetector`, `InjectionCheck`, `SentenceTransformerEmbedder`, `MiniLMSearchReranker`, `BertNerRecognizer`, `GlinerEntityRecognizer`, `OnnxTextGenerator`, `FlanT5TextGenerator`, `BartSummarizer`, `MarianTranslator`, `CoeditGrammarCorrector`, `ChunkedTranslator`, `ChunkedGrammarCorrector`, `MapReduceSummarizer`, `ChunkedSummarizer`, `T5SqlGenerator`, `PunctCapSegModel`, `NamedEntityRecognizer`, `ZeroShotEntityRecognizer`, `NamedEntity`, `TextGenerator`, `Summarizer`, `Translator`, `GrammarCorrector`, `SqlGenerator`, `Language`, `PoolingStrategy`, `QueryDocumentPair` |
 | `io.github.inference4j.multimodal` | `ClipClassifier`, `ClipImageEncoder`, `ClipTextEncoder` |
 | `io.github.inference4j.phonemizer` | `Phonemizer`, `EnglishPhonemizer`, `PosTagger`, `HeuristicPosTagger`, `PhonemizedText`, `PhonemizedToken`, `PhonemeSource` |
@@ -101,6 +101,10 @@ InferenceTask<I, O>                     // run(I) → O, extends AutoCloseable
 │                                       //   MoonshineRecognizer.stream(vad) → TranscriptionStream (live)
 │                                       //   PunctuatedSpeechRecognizer decorates any recognizer
 │                                       //   SegmentedSpeechRecognizer cuts long audio at pauses
+├── SpeechSynthesizer                   // synthesize(String[, SpeechOptions]) → AudioData
+│                                       //   KittenSynthesizer;
+│                                       //   synthesize(String, SpeechOptions, Consumer<SpeechChunk>)
+│                                       //   streams chunk by chunk
 ├── PunctCapSegModel                    // infer(String) → List<String>  (class)
 ├── TextGenerator                       // generate(String) → GenerationResult
 ├── Summarizer                          // summarize(String) → String
@@ -129,6 +133,8 @@ Most task wrappers extend `AbstractInferenceTask<I, O>`, which enforces a `final
 
 Exceptions: `SileroVadDetector` (stateful hidden state), `MoonshineRecognizer` (six graphs),
 `MiniLMSearchReranker`, `ClipClassifier`, and `ClipTextEncoder` do not extend `AbstractInferenceTask`.
+`KittenSynthesizer` runs the model once per chunk of text: each chunk is one `AbstractInferenceTask` pass, and the
+synthesizer loops over the chunks.
 
 ### Generative AI hierarchy
 
@@ -182,6 +188,41 @@ nothing could say.
 On the 720 Harvard sentences, the output matches the reference front end (Kitten TTS 2 with misaki and spaCy) on
 718 sentences; the two differences are homographs.
 
+`normalize(String)` returns the text in the spoken form the phonemizer reads. Speech synthesizers split this
+normalized text into sentences, so that the period of an abbreviation such as "Dr." does not end a sentence.
+
+## Speech synthesis
+
+`SpeechSynthesizer` turns text into speech, returned as mono `AudioData` (24 kHz for `KittenSynthesizer`). English
+text is phonemized with an `EnglishPhonemizer`.
+
+```java
+try (SpeechSynthesizer tts = KittenSynthesizer.builder().build()) {
+    AudioData audio = tts.synthesize("Marie Curie won two Nobel prizes, in 1903 and 1911.");
+    AudioWriter.write(audio, Path.of("curie.wav"));
+
+    AudioData fast = tts.synthesize("Good morning.", SpeechOptions.builder().voice("martha").speed(1.2f).build());
+    byte[] wav = AudioWriter.toBytes(fast);   // e.g. an audio/wav HTTP response
+}
+```
+
+Long text is cut into chunks at sentence ends, each chunk being one model call. `synthesize(String, SpeechOptions,
+Consumer<SpeechChunk>)` hands each chunk to the listener as soon as it is ready, so playback can start before the
+whole text is spoken; joined with the synthesizer's silence between chunks, the streamed chunks make up what
+`synthesize(String, SpeechOptions)` returns. Each `SpeechChunk` carries the phonemes the model was given, which
+shows why a word sounds wrong. `voices()` lists the voices a `SpeechOptions` can name.
+
+| `KittenSynthesizer` builder option | Default | Description |
+|------------------------------------|---------|-------------|
+| `voice(String)` | the model's default (`eleanor` for nano) | Default voice, by id or name |
+| `speed(float)` | `1` | Default speaking rate; above 1 is faster |
+| `phonemizer(Phonemizer)` | `EnglishPhonemizer` from `inference4j/g2p-en-us` | Text to phonemes. A phonemizer given here is not closed with the synthesizer, so one can serve several synthesizers |
+| `maxChunkPhonemes(int)` | model's limit (350) | Caps the phonemes per model call so streaming delivers the first chunk sooner, at the cost of more calls; text is still cut at sentence ends first |
+
+Presets: `KittenSynthesizer.nano()` (default), [inference4j/kitten-tts-2-nano-en](https://huggingface.co/inference4j/kitten-tts-2-nano-en),
+17 MB, 10 English voices, Apache-2.0. The model adds random noise in its decoder, so the same text gives slightly
+different audio on every call.
+
 ## Result types
 
 | Type | Fields | Used by |
@@ -209,6 +250,10 @@ On the 720 Harvard sentences, the output matches the reference front end (Kitten
 | `VisionInput` | `imagePath()`, `prompt()` | `VisionLanguageModel` |
 | `PhonemizedText` | `text()`, `phonemes()`, `tokens()`, `unspoken()` | `EnglishPhonemizer` |
 | `PhonemizedToken` | `text()`, `tag()`, `whitespace()`, `phonemes()`, `source()` | Embedded in `PhonemizedText` |
+| `AudioData` | `samples()`, `sampleRate()` | `SpeechSynthesizer` output; `AudioLoader`, `AudioWriter` |
+| `SpeechChunk` | `index()`, `text()`, `phonemes()`, `audio()` | `SpeechSynthesizer` streaming |
+| `Voice` | `id()`, `name()`, `description()`, `locale()` | `SpeechSynthesizer.voices()` |
+| `SpeechOptions` | `voice()`, `speed()` (`null` takes the synthesizer's default); `builder()`, `defaults()` | `SpeechSynthesizer.synthesize` |
 
 ## Builder pattern
 
@@ -280,6 +325,8 @@ bean. The split mirrors Hibernate's `SessionFactory` and `Session`:
       callbacks run on the stream's thread with no lock held, so a slow listener delays only its own stream.
     - **`EnglishPhonemizer` runs calls in parallel.** Only its neural fallback, which fires on rare words, runs one
       word at a time; it remembers the words it has spelled.
+    - **`KittenSynthesizer` runs calls in parallel.** A streaming call delivers its chunks on the calling thread with
+      no lock held.
     - **Per-stream helpers are not thread-safe.** That covers `TranscriptionStream`, `TokenStream`,
       `NativeTensors`, and the low-level `OnnxGenerativeSession` and `EncoderDecoderSession`. Use each from one
       thread.
@@ -305,5 +352,5 @@ bean. The split mirrors Hibernate's `SessionFactory` and `Session`:
 | `Postprocessor<I, O>` | `O process(I input)` | Output transformation |
 | `OutputOperator` | `float[] apply(float[] values)` | Activation function (softmax, sigmoid, identity) |
 | `ChatTemplate` | `String format(String userMessage)`, `String format(List<ChatMessage> messages)` (default: unsupported) | Prompt formatting for generative models |
-| `Phonemizer` | `String phonemize(String text)` | Text to phonemes |
+| `Phonemizer` | `String phonemize(String text)` (with a `normalize(String)` default that returns the text) | Text to phonemes |
 | `PosTagger` | `List<String> tag(List<String> tokens)` | Part-of-speech tags for homographs; `PosTagger.none()` tags nothing |

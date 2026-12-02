@@ -32,4 +32,18 @@ public interface Phonemizer {
      * @return the phonemes, with the text's spaces and sentence punctuation kept
      */
     String phonemize(String text);
+
+    /**
+     * Rewrites text into the spoken form this phonemizer reads: numbers, dates and abbreviations as words. A speech
+     * synthesizer splits long text into sentences after this step, so that abbreviation periods do not end a
+     * sentence, then phonemizes each sentence on its own. Normalizing normalized text again must not change it.
+     *
+     * <p>The default returns the text unchanged, for phonemizers that do no normalization.
+     *
+     * @param text the text to normalize
+     * @return the normalized text
+     */
+    default String normalize(String text) {
+        return text;
+    }
 }

@@ -324,25 +324,52 @@ def classifier_nhwc():
                  [helper.make_tensor_value_info("scores", FLOAT, [1, 32, 32, 3])])
 
 
-FIXTURES = {
-    "tokens-echo": lambda: tokens_echo(False),
-    "tokens-echo-types": lambda: tokens_echo(True),
-    "tokens-onehot": lambda: tokens_onehot(False),
-    "tokens-onehot-types": lambda: tokens_onehot(True),
-    "tokens-passage-sum": tokens_passage_sum,
-    "depth-channel-sum": depth_channel_sum,
-    "sam2-encoder": sam2_encoder,
-    "sam2-decoder": sam2_decoder,
-    "yolov8-one-person": yolov8_one_person,
-    "yolo26-one-person": yolo26_one_person,
-    "rtmo-people": rtmo_people,
-    "wav2vec2-abc": wav2vec2_abc,
-    "silero-vad": silero_vad,
-    "clip-vision": clip_vision,
-    "clip-text": clip_text,
-    "clip-text-fixed": clip_text_fixed,
-    "classifier-nhwc": classifier_nhwc,
-}
+def kitten_tts():
+    """Kitten TTS 2's contract: input_ids [1, T], style [1, 256], speed [1] -> waveform [samples], durations [T].
+
+    durations[t] = ids[t] % 3 + 1 frames of 4 samples each; every sample of token t's frames is
+    (style[0, 0] + 0.001 * ids[t]) * speed.
+    """
+    nodes = [
+        const("axis0", [0], np.int64),
+        const("axis1", [1], np.int64),
+        const("three", 3, np.int64),
+        const("one", 1, np.int64),
+        const("zero", 0, np.int64),
+        const("milli", 0.001),
+        const("frame_shape", [1, 4], np.int64),
+        const("flat", [-1], np.int64),
+        const("first", 0, np.int64),
+        helper.make_node("Squeeze", ["input_ids", "axis0"], ["ids"]),
+        helper.make_node("Mod", ["ids", "three"], ["ids_mod"]),
+        helper.make_node("Add", ["ids_mod", "one"], ["durations"]),
+        helper.make_node("CumSum", ["durations", "zero"], ["ends"]),
+        helper.make_node("ReduceSum", ["durations", "axis0"], ["total"], keepdims=0),
+        helper.make_node("Range", ["zero", "total", "one"], ["frames"]),
+        helper.make_node("Unsqueeze", ["frames", "axis1"], ["frame_column"]),
+        helper.make_node("Unsqueeze", ["ends", "axis0"], ["end_row"]),
+        # token of frame f = how many tokens end at or before f
+        helper.make_node("Greater", ["end_row", "frame_column"], ["after"]),
+        helper.make_node("Not", ["after"], ["done"]),
+        helper.make_node("Cast", ["done"], ["done_count"], to=INT64),
+        helper.make_node("ReduceSum", ["done_count", "axis1"], ["frame_token"], keepdims=0),
+        helper.make_node("Gather", ["ids", "frame_token"], ["frame_ids"]),
+        helper.make_node("Cast", ["frame_ids"], ["frame_ids_float"], to=FLOAT),
+        helper.make_node("Mul", ["frame_ids_float", "milli"], ["frame_offset"]),
+        helper.make_node("Reshape", ["style", "flat"], ["style_flat"]),
+        helper.make_node("Gather", ["style_flat", "first"], ["style0"]),
+        helper.make_node("Add", ["frame_offset", "style0"], ["frame_value"]),
+        helper.make_node("Mul", ["frame_value", "speed"], ["frame_scaled"]),
+        helper.make_node("Unsqueeze", ["frame_scaled", "axis1"], ["frame_scaled_column"]),
+        helper.make_node("Expand", ["frame_scaled_column", "frame_shape"], ["samples"]),
+        helper.make_node("Reshape", ["samples", "flat"], ["waveform"]),
+    ]
+    return model("kitten_tts", nodes,
+                 [helper.make_tensor_value_info("input_ids", INT64, [1, "tokens"]),
+                  helper.make_tensor_value_info("style", FLOAT, [1, 256]),
+                  helper.make_tensor_value_info("speed", FLOAT, [1])],
+                 [helper.make_tensor_value_info("waveform", FLOAT, ["samples"]),
+                  helper.make_tensor_value_info("durations", INT64, ["tokens"])])
 
 
 def main():

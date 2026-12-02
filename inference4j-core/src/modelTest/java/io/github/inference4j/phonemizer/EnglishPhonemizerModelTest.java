@@ -93,6 +93,21 @@ class EnglishPhonemizerModelTest {
     }
 
     @Test
+    void normalizingNormalizedTextChangesNothing() throws IOException {
+        // speech synthesizers split normalize(text) into sentences and phonemize each, which normalizes again
+        List<String> changed = new ArrayList<>();
+        for (String name : List.of("g2p-en-us-extra.json", "g2p-en-us-harvard.json")) {
+            for (JsonNode entry : fixture(name).get("entries")) {
+                String once = defaultPhonemizer.normalize(entry.get("input").asText());
+                if (!defaultPhonemizer.normalize(once).equals(once)) {
+                    changed.add(once);
+                }
+            }
+        }
+        assertThat(changed).isEmpty();
+    }
+
+    @Test
     void numbersDatesAndNamesMatchTheReference() throws IOException {
         JsonNode entries = fixture("g2p-en-us-extra.json").get("entries");
 

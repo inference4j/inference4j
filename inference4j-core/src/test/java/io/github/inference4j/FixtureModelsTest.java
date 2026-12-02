@@ -345,6 +345,34 @@ class FixtureModelsTest {
         }
     }
 
+    @Test
+    void kittenTtsSpeaksEachTokenForItsDurations() {
+        try (InferenceSession session = open("kitten-tts")) {
+            assertThat(session.inputNames()).containsExactlyInAnyOrder("input_ids", "style", "speed");
+            assertThat(session.inputShape("input_ids")).containsExactly(1, -1);
+            assertThat(session.inputShape("style")).containsExactly(1, 256);
+            assertThat(session.inputShape("speed")).containsExactly(1);
+            float[] style = new float[256];
+            style[0] = 0.04f;
+            Map<String, Tensor> inputs = new LinkedHashMap<>();
+            inputs.put("input_ids", Tensor.fromLongs(new long[]{0, 1, 2, 10, 0}, new long[]{1, 5}));
+            inputs.put("style", Tensor.fromFloats(style, new long[]{1, 256}));
+            inputs.put("speed", Tensor.fromFloats(new float[]{2f}, new long[]{1}));
+
+            Map<String, Tensor> outputs = session.run(inputs);
+
+            // durations = id % 3 + 1; 4 samples per frame of (style[0] + 0.001 * id) * speed
+            assertThat(outputs.get("durations").toLongs()).containsExactly(1, 2, 3, 2, 1);
+            float[] waveform = outputs.get("waveform").toFloats();
+            assertThat(outputs.get("waveform").shape()).containsExactly(36);
+            assertThat(waveform[0]).isCloseTo(0.08f, within(1e-6f));
+            assertThat(waveform[4]).isCloseTo(0.082f, within(1e-6f));
+            assertThat(waveform[12]).isCloseTo(0.084f, within(1e-6f));
+            assertThat(waveform[24]).isCloseTo(0.1f, within(1e-6f));
+            assertThat(waveform[35]).isCloseTo(0.08f, within(1e-6f));
+        }
+    }
+
     private InferenceSession open(String fixture) {
         return InferenceSession.create(TestModels.install(dir, fixture, fixture + ".onnx"));
     }
