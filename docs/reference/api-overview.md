@@ -249,8 +249,8 @@ bean. The split mirrors Hibernate's `SessionFactory` and `Session`:
 
 !!! tip "Parallel generation and CPU threads"
     For parallel generation, build one generator per thread. Each instance loads its own copy of the weights, so
-    memory grows with every instance. Concurrent calls also share the CPU: by default each inference uses all cores
-    for one call. When you serve several calls at once, call `opts.setIntraOpNumThreads(n)` in
+    memory grows with every instance. Concurrent calls also share the CPU: by default each inference uses one thread
+    per physical core (ONNX Runtime's default) for one call. When you serve several calls at once, call `opts.setIntraOpNumThreads(n)` in
     `sessionOptions(...)` with a lower `n`, so the calls do not compete for the same cores. The same applies to many
     concurrent `TranscriptionStream`s on one `MoonshineRecognizer`. See
     [Hardware acceleration](../guides/hardware-acceleration.md).

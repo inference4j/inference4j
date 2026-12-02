@@ -86,4 +86,7 @@ Session-level configuration is set via `.sessionOptions()` on each builder:
 })
 ```
 
+By default inference4j leaves the thread counts to ONNX Runtime, which uses one intra-op thread per physical core it
+detects. Set them only to share the CPU between models or concurrent calls.
+
 See the [Hardware Acceleration guide](../guides/hardware-acceleration.md) for execution provider details.

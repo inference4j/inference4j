@@ -182,8 +182,8 @@ This gives you full access to ONNX Runtime configuration:
 | `opts.addCoreML()` | Enable CoreML (macOS) |
 | `opts.addCUDA(deviceId)` | Enable CUDA (Linux/Windows) |
 | `opts.addExecutionProvider(devices, options)` | Enable a [plugin execution provider](#plugin-execution-providers) |
-| `opts.setIntraOpNumThreads(n)` | Set number of threads for intra-op parallelism |
-| `opts.setInterOpNumThreads(n)` | Set number of threads for inter-op parallelism |
+| `opts.setIntraOpNumThreads(n)` | Set number of threads for intra-op parallelism (default: ONNX Runtime's, one per physical core) |
+| `opts.setInterOpNumThreads(n)` | Set number of threads for inter-op parallelism (only used with parallel execution mode) |
 | `opts.setOptimizationLevel(level)` | Set graph optimization level |
 
 ## Benchmarks on Apple Silicon (M-series)
