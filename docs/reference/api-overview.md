@@ -17,7 +17,7 @@
 | `io.github.inference4j.preprocessing.image` | Image transforms pipeline: `ImageTransformPipeline`, `ResizeTransform`, `CenterCropTransform`, `ImageLayout`, `Labels` |
 | `io.github.inference4j.preprocessing.audio` | `AudioTransformPipeline`, `AudioTransform`, `AudioData`, `AudioLoader`, `AudioWriter`, `AudioProcessor` |
 | `io.github.inference4j.vision` | `ResNetClassifier`, `EfficientNetClassifier`, `YoloV8Detector`, `Yolo26Detector`, `DetrDetector`, `YoloXDetector`, `PicoDetDetector`, `DetectionOps`, `PoseDetector`, `RtmoPoseDetector`, `Pose`, `Keypoint`, `Joint`, `CocoJoint`, `CraftTextDetector`, `PaddleTextDetector`, `PaddleTextRecognizer`, `TextRecognizer`, `OcrPipeline`, `DbPostProcessor`, `QuadCrop`, `TextLine`, `RecognizedText`, `Point`, `DepthAnythingEstimator`, `Sam2Segmenter`, `Prompt`, `ImageFeatures`, `ImageEmbedder`, `ImageAnnotator`, `TensorImages`, `Colormap` |
-| `io.github.inference4j.audio` | `MoonshineRecognizer`, `TranscriptionStream`, `TranscriptListener`, `TranscriptLine`, `Wav2Vec2Recognizer`, `PunctuatedSpeechRecognizer`, `SegmentedSpeechRecognizer`, `SileroVadDetector`, `SpeechSynthesizer`, `KittenSynthesizer`, `SpeechOptions`, `SpeechChunk`, `Voice` |
+| `io.github.inference4j.audio` | `MoonshineRecognizer`, `TranscriptionStream`, `TranscriptListener`, `TranscriptLine`, `Wav2Vec2Recognizer`, `PunctuatedSpeechRecognizer`, `SegmentedSpeechRecognizer`, `SileroVadDetector`, `SpeechSynthesizer`, `KittenSynthesizer`, `KokoroSynthesizer`, `SpeechOptions`, `SpeechChunk`, `Voice` |
 | `io.github.inference4j.nlp` | `DistilBertTextClassifier`, `DebertaZeroShotClassifier`, `ZeroShotTextClassifier`, `DebertaPromptInjectionDetector`, `PromptInjectionDetector`, `InjectionCheck`, `SentenceTransformerEmbedder`, `MiniLMSearchReranker`, `BertNerRecognizer`, `GlinerEntityRecognizer`, `OnnxTextGenerator`, `FlanT5TextGenerator`, `BartSummarizer`, `MarianTranslator`, `CoeditGrammarCorrector`, `ChunkedTranslator`, `ChunkedGrammarCorrector`, `MapReduceSummarizer`, `ChunkedSummarizer`, `T5SqlGenerator`, `PunctCapSegModel`, `NamedEntityRecognizer`, `ZeroShotEntityRecognizer`, `NamedEntity`, `TextGenerator`, `Summarizer`, `Translator`, `GrammarCorrector`, `SqlGenerator`, `Language`, `PoolingStrategy`, `QueryDocumentPair` |
 | `io.github.inference4j.multimodal` | `ClipClassifier`, `ClipImageEncoder`, `ClipTextEncoder` |
 | `io.github.inference4j.phonemizer` | `Phonemizer`, `EnglishPhonemizer`, `PosTagger`, `HeuristicPosTagger`, `PhonemizedText`, `PhonemizedToken`, `PhonemeSource` |
@@ -102,7 +102,7 @@ InferenceTask<I, O>                     // run(I) → O, extends AutoCloseable
 │                                       //   PunctuatedSpeechRecognizer decorates any recognizer
 │                                       //   SegmentedSpeechRecognizer cuts long audio at pauses
 ├── SpeechSynthesizer                   // synthesize(String[, SpeechOptions]) → AudioData
-│                                       //   KittenSynthesizer;
+│                                       //   KittenSynthesizer, KokoroSynthesizer;
 │                                       //   synthesize(String, SpeechOptions, Consumer<SpeechChunk>)
 │                                       //   streams chunk by chunk
 ├── PunctCapSegModel                    // infer(String) → List<String>  (class)
@@ -133,7 +133,7 @@ Most task wrappers extend `AbstractInferenceTask<I, O>`, which enforces a `final
 
 Exceptions: `SileroVadDetector` (stateful hidden state), `MoonshineRecognizer` (six graphs),
 `MiniLMSearchReranker`, `ClipClassifier`, and `ClipTextEncoder` do not extend `AbstractInferenceTask`.
-`KittenSynthesizer` runs the model once per chunk of text: each chunk is one `AbstractInferenceTask` pass, and the
+`KittenSynthesizer` and `KokoroSynthesizer` run the model once per chunk of text: each chunk is one `AbstractInferenceTask` pass, and the
 synthesizer loops over the chunks.
 
 ### Generative AI hierarchy
@@ -193,7 +193,8 @@ normalized text into sentences, so that the period of an abbreviation such as "D
 
 ## Speech synthesis
 
-`SpeechSynthesizer` turns text into speech, returned as mono `AudioData` (24 kHz for `KittenSynthesizer`). English
+`SpeechSynthesizer` turns text into speech, returned as mono `AudioData` (24 kHz for `KittenSynthesizer` and
+`KokoroSynthesizer`). English
 text is phonemized with an `EnglishPhonemizer`.
 
 ```java
@@ -222,6 +223,25 @@ shows why a word sounds wrong. `voices()` lists the voices a `SpeechOptions` can
 Presets: `KittenSynthesizer.nano()` (default), [inference4j/kitten-tts-2-nano-en](https://huggingface.co/inference4j/kitten-tts-2-nano-en),
 17 MB, 10 English voices, Apache-2.0. The model adds random noise in its decoder, so the same text gives slightly
 different audio on every call.
+
+```java
+try (SpeechSynthesizer tts = KokoroSynthesizer.builder().voice("am_michael").build()) {
+    AudioWriter.write(tts.synthesize("Leonardo da Vinci painted the Mona Lisa."), Path.of("leonardo.wav"));
+}
+```
+
+| `KokoroSynthesizer` builder option | Default | Description |
+|------------------------------------|---------|-------------|
+| `voice(String)` | `af_heart` | Default voice, by id (`am_michael`) or name (`Michael`) |
+| `speed(float)` | `1` | Default speaking rate; above 1 is faster |
+| `phonemizer(Phonemizer)` | `EnglishPhonemizer` from `inference4j/g2p-en-us` | Text to phonemes. A phonemizer given here is not closed with the synthesizer, so one can serve several synthesizers |
+| `maxChunkPhonemes(int)` | model's limit (510) | Caps the phonemes per model call so streaming delivers the first chunk sooner, at the cost of more calls; text is still cut at sentence ends first |
+
+Model: [inference4j/kokoro-82m-v1.0](https://huggingface.co/inference4j/kokoro-82m-v1.0), Kokoro 82M v1.0 with 8-bit
+weights, 92 MB, Apache-2.0. 28 voices: 20 American (`af_*`, `am_*`, `Locale.US`) and 8 British (`bf_*`, `bm_*`,
+`Locale.UK`). The British voices were trained on British phonemes; with the default `EnglishPhonemizer` they speak
+American pronunciations in a British voice. Line breaks start a new chunk, as in Kokoro's reference pipeline, and
+chunks are joined with no silence. The output is deterministic and about 3 dB louder than PyTorch Kokoro's.
 
 ## Result types
 
@@ -325,7 +345,7 @@ bean. The split mirrors Hibernate's `SessionFactory` and `Session`:
       callbacks run on the stream's thread with no lock held, so a slow listener delays only its own stream.
     - **`EnglishPhonemizer` runs calls in parallel.** Only its neural fallback, which fires on rare words, runs one
       word at a time; it remembers the words it has spelled.
-    - **`KittenSynthesizer` runs calls in parallel.** A streaming call delivers its chunks on the calling thread with
+    - **`KittenSynthesizer` and `KokoroSynthesizer` run calls in parallel.** A streaming call delivers its chunks on the calling thread with
       no lock held.
     - **Per-stream helpers are not thread-safe.** That covers `TranscriptionStream`, `TokenStream`,
       `NativeTensors`, and the low-level `OnnxGenerativeSession` and `EncoderDecoderSession`. Use each from one
