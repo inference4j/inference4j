@@ -246,7 +246,11 @@ public class TextGenerator extends AbstractGenerativeTask<String, GenerationResu
     public static class Builder {
         private ModelSource modelSource;
         private ChatTemplate chatTemplate;
-        private int maxLength = 1024;
+        /** The default maximum sequence length, for models that set none. */
+        private static final int DEFAULT_MAX_LENGTH = 1024;
+
+        private int maxLength;
+        private int presetMaxLength;
         private double temperature = Double.NaN;
         private int topK = 0;
         private double topP = 0.0;
@@ -262,6 +266,7 @@ public class TextGenerator extends AbstractGenerativeTask<String, GenerationResu
         public Builder model(GenerativeModel generativeModel) {
             this.modelSource = generativeModel.modelSource();
             this.chatTemplate = generativeModel.chatTemplate();
+            this.presetMaxLength = generativeModel.defaultMaxLength();
             return this;
         }
 
@@ -280,6 +285,9 @@ public class TextGenerator extends AbstractGenerativeTask<String, GenerationResu
          * The KV cache is sized for it. To limit only the answer, use {@link #maxNewTokens(int)}.
          */
         public Builder maxLength(int maxLength) {
+            if (maxLength < 1) {
+                throw new IllegalArgumentException("maxLength must be at least 1");
+            }
             this.maxLength = maxLength;
             return this;
         }
@@ -358,6 +366,8 @@ public class TextGenerator extends AbstractGenerativeTask<String, GenerationResu
         }
 
         public TextGenerator build() {
+            int maxLength = this.maxLength > 0 ? this.maxLength
+                    : presetMaxLength > 0 ? presetMaxLength : DEFAULT_MAX_LENGTH;
             if (model == null) {
                 if (modelSource == null) {
                     throw new IllegalStateException(

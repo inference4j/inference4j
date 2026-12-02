@@ -92,7 +92,7 @@ try (var vision = VisionLanguageModel.builder()
 | `.modelId(String)` | `String` | — | HuggingFace model ID (requires `.chatTemplate()`) |
 | `.modelSource(ModelSource)` | `ModelSource` | `HuggingFaceModelSource` | Model resolution strategy |
 | `.chatTemplate(ChatTemplate)` | `ChatTemplate` | — | Prompt formatting (must include the model's image placeholder) |
-| `.maxLength(int)` | `int` | `4096` | Maximum total sequence length (input image tokens + output tokens) |
+| `.maxLength(int)` | `int` | preset default: `2048` for Qwen3-VL-2B, `4096` for Phi-3.5 Vision; `4096` otherwise | Maximum total sequence length (image tokens + prompt + answer). Memory for the full length is reserved on every call, see [Memory](#memory) |
 | `.temperature(double)` | `double` | `0.0` | Sampling temperature (0 = greedy, whatever the model's `genai_config.json` says) |
 | `.topK(int)` | `int` | `0` (unset) | Top-K sampling; when sampling and unset, the value in `genai_config.json` applies (a `top_k` of 1 in a greedy-by-default config, as in Phi-3.5 Vision, becomes 50) |
 | `.topP(double)` | `double` | `0.0` (unset) | Nucleus sampling; when sampling and unset, the value in `genai_config.json` applies |
@@ -109,24 +109,58 @@ try (var vision = VisionLanguageModel.builder()
 
 Image tokens count against `maxLength`, together with the prompt and the answer.
 
-- **Phi-3.5 Vision** cuts the image into a fixed grid of crops, so even a large photo stays well within the default
-  `maxLength` of 4096.
+- **Phi-3.5 Vision** cuts the image into a fixed grid of crops (about 2,500 tokens), so even a large photo stays
+  within its default `maxLength` of 4096.
 - **Qwen3-VL** keeps the image's resolution: one token per 32×32 pixel block. The `inference4j/qwen3-vl-2b-instruct`
   mirror resizes images to at most 1,310,720 pixels (about 1,280 tokens), so a phone photo fits and prefill takes
-  seconds on a CPU. Upstream allows 12.8 megapixels (about 12,500 tokens): a 12 MP photo then exceeds `maxLength`
-  4096, and with a higher limit the CPU prefill runs for minutes. To use a different limit, download the model to a
+  seconds on a CPU, within its default `maxLength` of 2048. Upstream allows 12.8 megapixels (about 12,500 tokens): a
+  12 MP photo then exceeds any practical `maxLength`, and with a high enough limit the CPU prefill runs for minutes. To use a different limit, download the model to a
   local directory, change `max_pixels` in `processor_config.json`, and load it with `.modelSource(...)` and
   `.chatTemplate(...)`.
 
 Measured with Qwen3-VL-2B on an Apple M4 Pro, 4 threads:
 
-| Image | Image tokens | Prefill | Peak memory |
-|-------|--------------|---------|-------------|
-| 640×480 | 300 | 2.2 s | 3.1 GB |
-| 1280×960 | 1,200 | 13.5 s | 4.7 GB |
-| 4000×3000 (resized) | ~1,230 | 14.0 s | 4.7 GB |
+| Image | Image tokens | Prefill |
+|-------|--------------|---------|
+| 640×480 | 300 | 2.2 s |
+| 1280×960 | 1,200 | 13.5 s |
+| 4000×3000 (resized) | ~1,230 | 14.0 s |
 
 After prefill, Qwen3-VL-2B generates about 80 to 100 tokens per second on the same machine.
+
+## Memory
+
+Memory is almost entirely native: onnxruntime-genai and ONNX Runtime hold it outside the JVM heap, and the same
+model run from Python uses within about 5% of the same amount. The Java heap stays around 20 MB, so `-Xmx` does not
+change it. For Qwen3-VL-2B the footprint is made of:
+
+| Part | Size |
+|------|------|
+| Weights (INT4) | ~1.3 GB, held from load until `close()` |
+| Key/value cache | Reserved for the full `maxLength` on every call: ~0.22 MB per token, ~450 MB at the preset's default 2048 |
+| Vision encoder | ~0.6 MB per image token |
+| Prompt processing | ~0.8 MB per prompt token (image tokens included) |
+
+Peak resident memory measured with Qwen3-VL-2B, Apple M4 Pro, 4 threads, `maxLength` 2048 (the preset's default):
+
+| Image | Image tokens | Peak memory |
+|-------|--------------|-------------|
+| 320×320 | 100 | 2.1 GB |
+| 640×480 | 300 | 2.5 GB |
+| 800×1000 | 775 | 3.2 GB |
+| 1280×960 | 1,200 | 3.9 GB |
+
+The levers, in order of effect:
+
+- **Image size.** Each image token costs about 1.4 MB at its peak; a smaller `max_pixels` (see [Image size](#image-size)) or
+  smaller input images lower it directly.
+- **`maxLength`.** Keep it close to the image tokens, the prompt and the longest answer you expect. Raising it to 4096
+  adds about 450 MB to every call.
+- **One instance per process.** Each `VisionLanguageModel` holds its own weights; reuse one instance across calls.
+  Calls on one instance run one at a time.
+
+Memory is returned to the operating system lazily, so a long-running process can show a resident size above what is
+in use after calls with large images; it is reused by later calls.
 
 ## How it works
 
