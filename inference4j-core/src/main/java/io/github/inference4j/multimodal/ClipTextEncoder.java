@@ -30,6 +30,7 @@ import io.github.inference4j.model.ModelFiles;
 
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -51,7 +52,8 @@ import java.util.regex.Pattern;
  * The tokenizer is automatically loaded from {@code vocab.json} and {@code merges.txt}
  * in the model directory. BOS ({@code <|startoftext|>}) and EOS
  * ({@code <|endoftext|>}) tokens are added automatically, and sequences are padded
- * to 77 tokens.
+ * to 77 tokens. {@link #encodeBatch(List)} runs several texts through the model at once when the text model
+ * has dynamic batch and sequence dimensions, padding them to the longest text instead.
  *
  * <h2>Quick start</h2>
  * <pre>{@code
@@ -89,14 +91,19 @@ public class ClipTextEncoder implements TextEmbedder {
             Pattern.CASE_INSENSITIVE
     );
 
+    /** The most texts one batched run encodes; longer lists run in chunks of this size. */
+    private static final int MAX_BATCH = 32;
+
     private final InferenceSession session;
     private final Tokenizer tokenizer;
     private final TruncationGuard truncationGuard;
+    private final boolean batched;
 
     private ClipTextEncoder(InferenceSession session, Tokenizer tokenizer, TruncationGuard truncationGuard) {
         this.session = session;
         this.tokenizer = tokenizer;
         this.truncationGuard = truncationGuard;
+        this.batched = hasDynamicBatchAndSequence(session);
     }
 
     public static Builder builder() {
@@ -105,27 +112,89 @@ public class ClipTextEncoder implements TextEmbedder {
 
     @Override
     public float[] encode(String text) {
-        EncodedInput encoded = tokenizer.encode(text);
-        truncationGuard.check(encoded, encoded.inputIds().length);
-        long[] shape = {1, encoded.inputIds().length};
-
-        Map<String, Tensor> inputs = new LinkedHashMap<>();
-        inputs.put("input_ids", Tensor.fromLongs(encoded.inputIds(), shape));
-        inputs.put("attention_mask", Tensor.fromLongs(encoded.attentionMask(), shape));
-
-        Map<String, Tensor> outputs = session.run(inputs);
-        Tensor outputTensor = outputs.values().iterator().next();
-        float[] embedding = outputTensor.toFloats();
-        return MathOps.l2Normalize(embedding);
+        return encodeBatch(List.of(text)).get(0);
     }
 
+    /**
+     * Encodes several texts, returning one L2-normalized embedding per text, in order.
+     *
+     * <p>When the text model declares dynamic batch and sequence dimensions, the texts run through the model
+     * together, padded to the longest of them. A text model with a fixed sequence length (such as the original
+     * {@code [batch, 77]} export) encodes them one at a time. Both give the same embeddings: CLIP's text
+     * transformer is causal and pools at the end-of-text token, so padding after it does not change the result.
+     */
     @Override
     public List<float[]> encodeBatch(List<String> texts) {
-        List<float[]> results = new ArrayList<>(texts.size());
+        List<EncodedInput> encoded = new ArrayList<>(texts.size());
         for (String text : texts) {
-            results.add(encode(text));
+            EncodedInput input = tokenizer.encode(text);
+            truncationGuard.check(input, input.inputIds().length);
+            encoded.add(input);
+        }
+        List<float[]> results = new ArrayList<>(texts.size());
+        if (batched) {
+            for (int from = 0; from < encoded.size(); from += MAX_BATCH) {
+                results.addAll(runPadded(encoded.subList(from, Math.min(from + MAX_BATCH, encoded.size()))));
+            }
+        } else {
+            for (EncodedInput input : encoded) {
+                results.addAll(run(1, input.inputIds(), input.attentionMask()));
+            }
         }
         return results;
+    }
+
+    /** Runs the inputs as one batch, each trimmed to its unmasked tokens and padded to the longest. */
+    private List<float[]> runPadded(List<EncodedInput> inputs) {
+        int[] lengths = new int[inputs.size()];
+        int longest = 1;
+        for (int i = 0; i < inputs.size(); i++) {
+            lengths[i] = unmaskedLength(inputs.get(i).attentionMask());
+            longest = Math.max(longest, lengths[i]);
+        }
+        long[] ids = new long[inputs.size() * longest];
+        long[] mask = new long[inputs.size() * longest];
+        for (int i = 0; i < inputs.size(); i++) {
+            System.arraycopy(inputs.get(i).inputIds(), 0, ids, i * longest, lengths[i]);
+            System.arraycopy(inputs.get(i).attentionMask(), 0, mask, i * longest, lengths[i]);
+        }
+        return run(inputs.size(), ids, mask);
+    }
+
+    private List<float[]> run(int batch, long[] ids, long[] mask) {
+        long[] shape = {batch, ids.length / batch};
+        Map<String, Tensor> inputs = new LinkedHashMap<>();
+        inputs.put("input_ids", Tensor.fromLongs(ids, shape));
+        inputs.put("attention_mask", Tensor.fromLongs(mask, shape));
+
+        Map<String, Tensor> outputs = session.run(inputs);
+        float[] flat = outputs.values().iterator().next().toFloats();
+        int dim = flat.length / batch;
+        List<float[]> embeddings = new ArrayList<>(batch);
+        for (int i = 0; i < batch; i++) {
+            embeddings.add(MathOps.l2Normalize(Arrays.copyOfRange(flat, i * dim, (i + 1) * dim)));
+        }
+        return embeddings;
+    }
+
+    /** The length up to and including the last unmasked token: padding is on the right. */
+    private static int unmaskedLength(long[] attentionMask) {
+        for (int i = attentionMask.length - 1; i >= 0; i--) {
+            if (attentionMask[i] != 0) {
+                return i + 1;
+            }
+        }
+        return 0;
+    }
+
+    /**
+     * Whether {@code input_ids} has a dynamic batch and a dynamic sequence dimension. The original CLIP text
+     * export declares {@code [batch, 77]} but fails at run time for a batch above one, so a symbolic batch
+     * alone is not enough: only an export with both dimensions dynamic runs texts together.
+     */
+    private static boolean hasDynamicBatchAndSequence(InferenceSession session) {
+        long[] shape = session.inputShape("input_ids");
+        return shape.length == 2 && shape[0] < 0 && shape[1] < 0;
     }
 
     @Override

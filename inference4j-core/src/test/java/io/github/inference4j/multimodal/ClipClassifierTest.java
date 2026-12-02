@@ -19,13 +19,18 @@ package io.github.inference4j.multimodal;
 import io.github.inference4j.TestModels;
 import io.github.inference4j.exception.ModelSourceException;
 import io.github.inference4j.processing.MathOps;
+import io.github.inference4j.tokenizer.EncodedInput;
+import io.github.inference4j.tokenizer.Tokenizer;
 import io.github.inference4j.vision.Classification;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 import java.awt.image.BufferedImage;
 import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
+import java.util.concurrent.CopyOnWriteArrayList;
 
 import static org.assertj.core.api.Assertions.*;
 
@@ -196,6 +201,126 @@ class ClipClassifierTest {
         assertThatThrownBy(() -> ClipClassifier.builder().modelSource(TestModels.source(dir)).build())
                 .isInstanceOf(ModelSourceException.class)
                 .hasMessageContaining("vocab.json");
+    }
+
+    @Test
+    void repeatedLabelsAreEncodedOnce() {
+        CountingTokenizer tokenizer = new CountingTokenizer();
+        try (ClipClassifier classifier = classifier(ClipClassifier.builder().tokenizer(tokenizer))) {
+            List<Classification> first = classifier.classify(filled(0xFF0000), List.of("r", "g", "b"));
+            List<Classification> second = classifier.classify(filled(0xFF0000), List.of("b", "g", "r"));
+            classifier.classify(filled(0x00FF00), List.of("r", "g", "r g"));
+
+            assertThat(tokenizer.calls()).containsExactly("r", "g", "b", "r g");
+            assertThat(second.get(0).label()).isEqualTo("r");
+            assertThat(second.get(0).confidence()).isEqualTo(first.get(0).confidence());
+        }
+    }
+
+    @Test
+    void duplicateLabelsInOneCallAreEncodedOnce() {
+        CountingTokenizer tokenizer = new CountingTokenizer();
+        try (ClipClassifier classifier = classifier(ClipClassifier.builder().tokenizer(tokenizer))) {
+            List<Classification> results = classifier.classify(filled(0xFF0000), List.of("r", "g", "r"));
+
+            assertThat(tokenizer.calls()).containsExactly("r", "g");
+            assertThat(results).extracting(Classification::label).containsExactlyInAnyOrder("r", "r", "g");
+        }
+    }
+
+    @Test
+    void zeroLabelCacheSizeEncodesLabelsOnEveryCall() {
+        CountingTokenizer tokenizer = new CountingTokenizer();
+        try (ClipClassifier classifier = classifier(ClipClassifier.builder().tokenizer(tokenizer).labelCacheSize(0))) {
+            classifier.classify(filled(0xFF0000), List.of("r", "g"));
+            classifier.classify(filled(0xFF0000), List.of("r", "g"));
+
+            assertThat(tokenizer.calls()).containsExactly("r", "g", "r", "g");
+        }
+    }
+
+    @Test
+    void labelCacheEvictsTheLeastRecentlyUsedLabel() {
+        CountingTokenizer tokenizer = new CountingTokenizer();
+        try (ClipClassifier classifier = classifier(ClipClassifier.builder().tokenizer(tokenizer).labelCacheSize(2))) {
+            classifier.classify(filled(0xFF0000), List.of("r", "g"));
+            classifier.classify(filled(0xFF0000), List.of("r"));
+            classifier.classify(filled(0xFF0000), List.of("b"));
+            classifier.classify(filled(0xFF0000), List.of("r", "g"));
+
+            // b pushed out g, the least recently used, while r stayed
+            assertThat(tokenizer.calls()).containsExactly("r", "g", "b", "g");
+        }
+    }
+
+    @Test
+    void cachedLabelsGiveTheSameResultsAsUncachedOnes() {
+        List<String> labels = List.of("r", "g b", "b b r");
+        try (ClipClassifier cached = classifier();
+             ClipClassifier uncached = classifier(ClipClassifier.builder().labelCacheSize(0))) {
+            cached.classify(filled(0x336699), labels);
+
+            assertThat(cached.classify(filled(0x336699), labels))
+                    .isEqualTo(uncached.classify(filled(0x336699), labels));
+        }
+    }
+
+    @Test
+    void fixedSequenceTextModelClassifies() {
+        TestModels.install(dir, "clip-vision", "vision_model.onnx");
+        TestModels.install(dir, "clip-text-fixed", "text_model.onnx");
+        TestModels.clipVocabulary(dir);
+        try (ClipClassifier classifier = ClipClassifier.builder().modelSource(TestModels.source(dir)).build()) {
+            List<Classification> green = classifier.classify(filled(0x00FF00), List.of("r", "g", "b"));
+
+            assertThat(green.get(0).label()).isEqualTo("g");
+        }
+    }
+
+    @Test
+    void labelCacheSizeMustNotBeNegative() {
+        assertThatThrownBy(() -> ClipClassifier.builder().labelCacheSize(-1))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("labelCacheSize");
+    }
+
+    private ClipClassifier classifier(ClipClassifier.Builder builder) {
+        TestModels.install(dir, "clip-vision", "vision_model.onnx");
+        TestModels.install(dir, "clip-text", "text_model.onnx");
+        TestModels.clipVocabulary(dir);
+        return builder.modelSource(TestModels.source(dir)).build();
+    }
+
+    /**
+     * Tokenizes like the fixture vocabulary ({@code r}, {@code g}, {@code b} as ids 0 to 2 between the start and
+     * end tokens 3 and 4) and records every text it encodes.
+     */
+    private static final class CountingTokenizer implements Tokenizer {
+        private final List<String> calls = new CopyOnWriteArrayList<>();
+
+        @Override
+        public EncodedInput encode(String text) {
+            return encode(text, 77);
+        }
+
+        @Override
+        public EncodedInput encode(String text, int maxLength) {
+            calls.add(text);
+            List<Long> ids = new ArrayList<>();
+            ids.add(3L);
+            for (String word : text.split(" ")) {
+                ids.add((long) "rgb".indexOf(word));
+            }
+            ids.add(4L);
+            long[] inputIds = ids.stream().mapToLong(Long::longValue).toArray();
+            long[] mask = new long[inputIds.length];
+            Arrays.fill(mask, 1L);
+            return new EncodedInput(inputIds, mask, new long[inputIds.length]);
+        }
+
+        List<String> calls() {
+            return calls;
+        }
     }
 
     private ClipClassifier classifier() {

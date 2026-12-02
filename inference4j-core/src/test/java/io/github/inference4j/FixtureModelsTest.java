@@ -304,6 +304,32 @@ class FixtureModelsTest {
     }
 
     @Test
+    void clipTextFixedTakesOneSequenceOf77Tokens() {
+        try (InferenceSession session = open("clip-text-fixed")) {
+            assertThat(session.inputNames()).containsExactly("input_ids", "attention_mask");
+            assertThat(session.inputShape("input_ids")).containsExactly(-1, 77);
+            assertThat(session.inputShape("attention_mask")).containsExactly(-1, 77);
+
+            long[] ids = new long[77];
+            long[] mask = new long[77];
+            long[] given = {3, 0, 1, 1, 2, 4};
+            System.arraycopy(given, 0, ids, 0, given.length);
+            Arrays.fill(mask, 0, given.length, 1L);
+            Tensor embeds = session.run(tokens(ids, mask, null)).get("text_embeds");
+
+            assertThat(embeds.shape()).containsExactly(1, 3);
+            assertThat(embeds.toFloats()).containsExactly(1f, 2f, 1f);
+
+            long[] twoIds = new long[2 * 77];
+            long[] twoMasks = new long[2 * 77];
+            Map<String, Tensor> batch = Map.of(
+                    "input_ids", Tensor.fromLongs(twoIds, new long[]{2, 77}),
+                    "attention_mask", Tensor.fromLongs(twoMasks, new long[]{2, 77}));
+            assertThatThrownBy(() -> session.run(batch)).isInstanceOf(InferenceException.class);
+        }
+    }
+
+    @Test
     void classifierNhwcReturnsItsInput() {
         try (InferenceSession session = open("classifier-nhwc")) {
             assertThat(session.inputNames()).containsExactly("input");
