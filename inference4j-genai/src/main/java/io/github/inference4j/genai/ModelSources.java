@@ -120,7 +120,8 @@ public final class ModelSources {
                         "tokenizer_config.json",
                         "special_tokens_map.json"
                 )),
-                PresetChatTemplates.phi3Vision()
+                PresetChatTemplates.phi3Vision(),
+                4096
         );
     }
 
@@ -132,7 +133,7 @@ public final class ModelSources {
      * Quantized to INT4 for CPU inference. Hosted at {@code inference4j/qwen3-vl-2b-instruct}.
      *
      * <p>Images are resized to at most 1,310,720 pixels (about 1,280 image tokens), so a phone photo
-     * fits the default {@code maxLength} and prefill stays in seconds on a CPU. The upstream limit is
+     * fits the preset's default {@code maxLength} of 2048 and prefill stays in seconds on a CPU. The upstream limit is
      * 12.8 megapixels; to use it, load the model from a local directory with your own
      * {@code processor_config.json}.
      *
@@ -153,7 +154,8 @@ public final class ModelSources {
                         "tokenizer_config.json",
                         "chat_template.jinja"
                 )),
-                PresetChatTemplates.qwen3Vl()
+                PresetChatTemplates.qwen3Vl(),
+                2048
         );
     }
 

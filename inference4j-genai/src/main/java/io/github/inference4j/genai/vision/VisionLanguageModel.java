@@ -174,7 +174,11 @@ public class VisionLanguageModel extends AbstractGenerativeTask<VisionInput, Gen
 		private ModelSource modelSource;
 		private ChatTemplate chatTemplate;
 		private String modelId;
-		private int maxLength = 4096;
+		/** The default maximum sequence length, for models that set none. */
+		private static final int DEFAULT_MAX_LENGTH = 4096;
+
+		private int maxLength;
+		private int presetMaxLength;
 		private double temperature = 0.0;
 		private int topK = 0;
 		private double topP = 0.0;
@@ -187,6 +191,7 @@ public class VisionLanguageModel extends AbstractGenerativeTask<VisionInput, Gen
 		public Builder model(GenerativeModel generativeModel) {
 			this.modelSource = generativeModel.modelSource();
 			this.chatTemplate = generativeModel.chatTemplate();
+			this.presetMaxLength = generativeModel.defaultMaxLength();
 			return this;
 		}
 
@@ -205,7 +210,17 @@ public class VisionLanguageModel extends AbstractGenerativeTask<VisionInput, Gen
 			return this;
 		}
 
+		/**
+		 * The maximum sequence length in tokens: the image tokens, the prompt and the answer together.
+		 * onnxruntime-genai reserves the key/value cache for the full length when generation starts, so a higher
+		 * value costs memory on every call (about 0.22 MB per token for Qwen3-VL-2B). When not set, the preset's
+		 * default applies (2048 for Qwen3-VL-2B, whose prompts reach about 1,300 tokens; 4096 for Phi-3.5 Vision,
+		 * whose prompts reach about 2,500), or 4096 for other models.
+		 */
 		public Builder maxLength(int maxLength) {
+			if (maxLength < 1) {
+				throw new IllegalArgumentException("maxLength must be at least 1");
+			}
 			this.maxLength = maxLength;
 			return this;
 		}
@@ -238,6 +253,8 @@ public class VisionLanguageModel extends AbstractGenerativeTask<VisionInput, Gen
 		}
 
 		public VisionLanguageModel build() {
+			int maxLength = this.maxLength > 0 ? this.maxLength
+					: presetMaxLength > 0 ? presetMaxLength : DEFAULT_MAX_LENGTH;
 			if (model == null) {
 				if (modelSource == null && modelId == null) {
 					throw new IllegalStateException(

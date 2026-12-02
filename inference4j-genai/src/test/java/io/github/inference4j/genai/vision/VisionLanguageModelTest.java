@@ -18,11 +18,13 @@ package io.github.inference4j.genai.vision;
 import ai.onnxruntime.genai.GeneratorParams;
 import ai.onnxruntime.genai.Model;
 import ai.onnxruntime.genai.MultiModalProcessor;
+import io.github.inference4j.genai.ModelSources;
 import io.github.inference4j.genai.vision.VisionInput;
 import io.github.inference4j.genai.vision.VisionLanguageModel;
 import io.github.inference4j.generation.ChatTemplate;
 import io.github.inference4j.generation.GenerationResult;
 import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentCaptor;
 import org.mockito.MockedConstruction;
 
 import java.nio.file.Path;
@@ -82,6 +84,37 @@ class VisionLanguageModelTest {
 			verify(params).setSearchOption("temperature", 0.7);
 			verify(params).setSearchOption("top_k", 20);
 			verify(params).setSearchOption("top_p", 0.8);
+		}
+	}
+
+	@Test
+	void maxLengthDefaultsToThePresets() throws Exception {
+		assertThat(maxLengthOf(VisionLanguageModel.builder().model(ModelSources.qwen3Vl2B()))).isEqualTo(2048);
+		assertThat(maxLengthOf(VisionLanguageModel.builder().model(ModelSources.phi3Vision()))).isEqualTo(4096);
+		assertThat(maxLengthOf(VisionLanguageModel.builder().chatTemplate(PHI3V_TEMPLATE))).isEqualTo(4096);
+	}
+
+	@Test
+	void anExplicitMaxLengthWinsOverThePreset() throws Exception {
+		assertThat(maxLengthOf(VisionLanguageModel.builder().model(ModelSources.qwen3Vl2B()).maxLength(3000)))
+				.isEqualTo(3000);
+	}
+
+	@Test
+	void builderRejectsANonPositiveMaxLength() {
+		assertThatThrownBy(() -> VisionLanguageModel.builder().maxLength(0))
+				.isInstanceOf(IllegalArgumentException.class);
+	}
+
+	private static int maxLengthOf(VisionLanguageModel.Builder builder) throws Exception {
+		builder.model = mock(Model.class);
+		builder.processor = mock(MultiModalProcessor.class);
+		VisionLanguageModel vlm = builder.build();
+		try (MockedConstruction<GeneratorParams> constructed = mockConstruction(GeneratorParams.class)) {
+			vlm.createParams();
+			ArgumentCaptor<Double> value = ArgumentCaptor.forClass(Double.class);
+			verify(constructed.constructed().get(0)).setSearchOption(eq("max_length"), value.capture());
+			return value.getValue().intValue();
 		}
 	}
 

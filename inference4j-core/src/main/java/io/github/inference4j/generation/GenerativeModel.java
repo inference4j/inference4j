@@ -19,11 +19,31 @@ package io.github.inference4j.generation;
 import io.github.inference4j.model.ModelSource;
 
 /**
- * Bundles a {@link ModelSource} with the model's {@link ChatTemplate}.
+ * Bundles a {@link ModelSource} with the model's {@link ChatTemplate} and, optionally, the maximum sequence length
+ * that suits it.
  *
- * @param modelSource  resolves and downloads model files
- * @param chatTemplate formats user messages into the model's expected prompt format
+ * @param modelSource      resolves and downloads model files
+ * @param chatTemplate     formats user messages into the model's expected prompt format
+ * @param defaultMaxLength the maximum sequence length a task uses for this model when none is set on its builder,
+ *                         or {@code 0} to keep the task's own default. The key/value cache is reserved for the full
+ *                         length on every call, so a model whose prompts are short can use a smaller default
  * @see ChatTemplate
  */
-public record GenerativeModel(ModelSource modelSource, ChatTemplate chatTemplate) {
+public record GenerativeModel(ModelSource modelSource, ChatTemplate chatTemplate, int defaultMaxLength) {
+
+    public GenerativeModel {
+        if (defaultMaxLength < 0) {
+            throw new IllegalArgumentException("defaultMaxLength must be 0 or more");
+        }
+    }
+
+    /**
+     * A model that keeps each task's own default maximum sequence length.
+     *
+     * @param modelSource  resolves and downloads model files
+     * @param chatTemplate formats user messages into the model's expected prompt format
+     */
+    public GenerativeModel(ModelSource modelSource, ChatTemplate chatTemplate) {
+        this(modelSource, chatTemplate, 0);
+    }
 }
