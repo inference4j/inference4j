@@ -97,13 +97,26 @@ from LangChain4j, see [Chat model](../guides/langchain4j/chat-model.md).
 | `.modelSource(ModelSource)` | `ModelSource` | — | Custom model source (requires `.chatTemplate()`) |
 | `.chatTemplate(ChatTemplate)` | `ChatTemplate` | — | Prompt formatting for custom models |
 | `.maxLength(int)` | `int` | `1024` | Maximum sequence length in tokens, prompt plus generated text. onnxruntime-genai reserves memory for the key/value cache up front based on this value (see [Tips](#tips)) |
-| `.temperature(double)` | `double` | `1.0` | Sampling temperature (higher = more random) |
-| `.topK(int)` | `int` | `0` (disabled) | Top-K sampling (keep K most probable tokens) |
-| `.topP(double)` | `double` | `0.0` (disabled) | Nucleus sampling (keep tokens summing to P probability) |
+| `.temperature(double)` | `double` | model default | `0` decodes greedily; above `0` samples (higher = more random). When not set, the model's `genai_config.json` decides, see [Decoding](#decoding) |
+| `.topK(int)` | `int` | model default | Top-K sampling (keep K most probable tokens) |
+| `.topP(double)` | `double` | model default | Nucleus sampling (keep tokens summing to P probability) |
 | `.maxNewTokens(int)` | `int` | no limit of its own | Maximum number of tokens to generate per call, not counting the prompt. Generation also stops at `maxLength` |
 | `.repetitionPenalty(double)` | `double` | model default | Values above 1 make repeated tokens less likely |
 | `.stopSequence(String)` | `String` | none | Ends generation when the string appears. The stop sequence and anything after it are left out of the result and are not streamed. Can be called several times |
 | `.intraOpThreads(int)` | `int` | all cores | Threads per ONNX Runtime session. Applied as an overlay on the model's `genai_config.json`; the files on disk are not changed |
+
+## Decoding
+
+Without `.temperature(...)`, each model decodes as its `genai_config.json` says:
+
+| Presets | Default decoding |
+|---------|------------------|
+| Phi-3 Mini, Phi-4 Mini | Greedy: the same prompt gives the same answer |
+| Qwen3, DeepSeek-R1 Distill, SmolLM3 | Sampling (temperature 0.6, with the model's top-k and top-p): answers vary between calls |
+
+`.temperature(0)` always decodes greedily, and a temperature above `0` always samples. When sampling, `topK` and
+`topP` left unset come from `genai_config.json`; a `top_k` of 1 in a greedy-by-default config (the Phi presets)
+becomes 50, so that sampling is not greedy in disguise.
 
 ## Result type
 
@@ -141,5 +154,6 @@ generation loop, KV cache, and why this architecture differs from single-pass wr
   65,536-token context.
 - With long prompts, such as retrieved documents, set `maxNewTokens` to bound the answer. `maxLength` alone
   counts the prompt too, so a longer prompt leaves less room for the answer.
-- `temperature` below 1.0 gives more focused output; above 1.0 gives more varied output.
+- `temperature` below 1.0 gives more focused output; above 1.0 gives more varied output. Use `temperature(0)` for
+  repeatable answers.
 - Reuse `TextGenerator` instances across prompts — each one holds the model in memory.

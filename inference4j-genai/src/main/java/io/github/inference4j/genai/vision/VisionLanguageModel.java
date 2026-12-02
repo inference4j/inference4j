@@ -42,7 +42,9 @@ import io.github.inference4j.model.ResolvedModel;
  *
  * <p>Decoding is greedy by default, whatever the model's {@code genai_config.json}
  * says. A {@code temperature} above zero turns on sampling; {@code topK} and
- * {@code topP} left unset then fall back to the values in {@code genai_config.json}.
+ * {@code topP} left unset then fall back to the values in {@code genai_config.json},
+ * except a {@code top_k} of 1 in a greedy-by-default config, which becomes 50 so
+ * that sampling is not greedy in disguise.
  *
  * <h2>Describe an image</h2>
  * <pre>{@code

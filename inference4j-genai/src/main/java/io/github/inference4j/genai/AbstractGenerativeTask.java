@@ -352,9 +352,23 @@ public abstract class AbstractGenerativeTask<I, O> implements GenerativeTask<I, 
     }
 
     /**
-     * Loads a genai model from {@code modelDirectory}. With {@code intraOpThreads > 0}, every ONNX Runtime session
-     * the model's {@code genai_config.json} declares (decoder, encoder, vision, embedding) is limited to that many
-     * threads, through a config overlay; the files on disk are not changed.
+     * The top-k used when a model that decodes greedily by default is asked to sample: the Hugging Face
+     * transformers default.
+     */
+    private static final int SAMPLING_TOP_K = 50;
+
+    /**
+     * Loads a genai model from {@code modelDirectory}, through a config overlay where needed; the files on disk are
+     * not changed.
+     *
+     * <ul>
+     *   <li>With {@code intraOpThreads > 0}, every ONNX Runtime session the model's {@code genai_config.json}
+     *       declares (decoder, encoder, vision, embedding) is limited to that many threads.</li>
+     *   <li>A model that decodes greedily by default ({@code do_sample: false}) and declares {@code top_k} 1 or less
+     *       gets {@code top_k} {@value #SAMPLING_TOP_K}. genai's model builder writes {@code top_k: 1} when the
+     *       original model sets none, which would keep the output greedy even when a caller asks to sample.
+     *       Greedy decoding ignores {@code top_k}, so the default output does not change.</li>
+     * </ul>
      *
      * @param modelDirectory the directory holding {@code genai_config.json}
      * @param intraOpThreads the number of threads per session, or 0 for ONNX Runtime's default (all cores)
@@ -363,32 +377,39 @@ public abstract class AbstractGenerativeTask<I, O> implements GenerativeTask<I, 
      * @throws IOException    if {@code genai_config.json} cannot be read
      */
     protected static Model loadModel(Path modelDirectory, int intraOpThreads) throws GenAIException, IOException {
-        if (intraOpThreads <= 0) {
+        String overlay = overlay(modelDirectory.resolve(GENAI_CONFIG), intraOpThreads);
+        if (overlay == null) {
             return new Model(modelDirectory.toString());
         }
-        String overlay = threadsOverlay(modelDirectory.resolve("genai_config.json"), intraOpThreads);
         try (Config config = new Config(modelDirectory.toString())) {
             config.overlay(overlay);
             return new Model(config);
         }
     }
 
-    private static String threadsOverlay(Path genaiConfig, int intraOpThreads) throws IOException {
+    /** The config overlay for {@link #loadModel}, or {@code null} when nothing needs to change. */
+    private static String overlay(Path genaiConfig, int intraOpThreads) throws IOException {
         ObjectMapper mapper = new ObjectMapper();
-        JsonNode sections = mapper.readTree(genaiConfig.toFile()).path("model");
+        JsonNode root = mapper.readTree(genaiConfig.toFile());
         ObjectNode overlay = mapper.createObjectNode();
-        ObjectNode model = overlay.putObject("model");
-        Iterator<Map.Entry<String, JsonNode>> fields = sections.fields();
-        while (fields.hasNext()) {
-            Map.Entry<String, JsonNode> section = fields.next();
-            // A section with a model file is an ONNX Runtime session
-            if (section.getValue().isObject() && section.getValue().has("filename")) {
-                model.putObject(section.getKey())
-                        .putObject("session_options")
-                        .put("intra_op_num_threads", intraOpThreads);
+        if (intraOpThreads > 0) {
+            ObjectNode model = overlay.putObject("model");
+            Iterator<Map.Entry<String, JsonNode>> fields = root.path("model").fields();
+            while (fields.hasNext()) {
+                Map.Entry<String, JsonNode> section = fields.next();
+                // A section with a model file is an ONNX Runtime session
+                if (section.getValue().isObject() && section.getValue().has("filename")) {
+                    model.putObject(section.getKey())
+                            .putObject("session_options")
+                            .put("intra_op_num_threads", intraOpThreads);
+                }
             }
         }
-        return mapper.writeValueAsString(overlay);
+        JsonNode search = root.path("search");
+        if (!search.path("do_sample").asBoolean(false) && search.has("top_k") && search.get("top_k").asInt() <= 1) {
+            overlay.putObject("search").put("top_k", SAMPLING_TOP_K);
+        }
+        return overlay.isEmpty() ? null : mapper.writeValueAsString(overlay);
     }
 
     /**
