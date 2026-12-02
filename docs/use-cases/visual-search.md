@@ -64,6 +64,8 @@ flowchart TD
     SM --> Result["List&lt;Classification&gt;"]
 ```
 
+Label embeddings are cached per classifier (see `labelCacheSize` below), so a label set that repeats across calls costs only the image encoder after the first call. Labels that miss the cache are encoded together in one text-model run when the text model has dynamic batch and sequence dimensions, and one at a time otherwise.
+
 The embeddings are L2-normalized, so the dot product is a cosine similarity, which for CLIP falls in a narrow band (around 0.15 to 0.35). As in the reference implementation, the similarities are multiplied by the model's learned logit scale before the softmax (`logit_scale.exp() * image_embeds @ text_embeds.T`), which turns them into usable confidences. The default scale is 100, the trained value of the OpenAI CLIP checkpoints.
 
 ## Builder options
@@ -74,6 +76,8 @@ The embeddings are L2-normalized, so the dot product is a cosine similarity, whi
 | `modelSource(ModelSource)` | `ModelSource` | `HuggingFaceModelSource` | Where to load the model from |
 | `sessionOptions(SessionConfigurer)` | `SessionConfigurer` | Default (CPU) | ONNX Runtime session options |
 | `logitScale(float)` | `float` | `100` | Factor applied to the cosine similarities before the softmax (the model's `logit_scale.exp()`). Change it only for a checkpoint trained to a different value; it affects confidences, not ranking |
+| `labelCacheSize(int)` | `int` | `256` | How many label embeddings the classifier keeps, keyed by exact label text and evicted least recently used first. Repeated labels skip the text encoder. `0` disables the cache |
+| `tokenizer(Tokenizer)` | `Tokenizer` | Auto-loaded BPE from model directory | Label tokenizer; when set, `vocab.json` and `merges.txt` are not required |
 
 ## Prompt tips
 

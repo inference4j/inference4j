@@ -24,7 +24,11 @@ import io.github.inference4j.tokenizer.Tokenizer;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
+import java.io.IOException;
+import java.io.UncheckedIOException;
+import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 
@@ -82,6 +86,62 @@ class ClipTextEncoderTest {
     }
 
     @Test
+    void encodeBatchMatchesEncodingEachTextAlone() {
+        // Different lengths, so the batch pads the shorter texts to the longest
+        List<String> texts = List.of("r", "g g b", "b r r r g g");
+        try (ClipTextEncoder encoder = vocabularyEncoder("clip-text")) {
+            List<float[]> batch = encoder.encodeBatch(texts);
+
+            assertThat(batch).hasSize(3);
+            for (int i = 0; i < texts.size(); i++) {
+                assertThat(batch.get(i)).containsExactly(encoder.encode(texts.get(i)), within(1e-6f));
+            }
+            float third = (float) (1 / Math.sqrt(14));
+            assertThat(batch.get(2)).containsExactly(new float[]{3 * third, 2 * third, third}, within(1e-6f));
+        }
+    }
+
+    @Test
+    void encodeBatchRunsMoreTextsThanOneBatchHolds() {
+        List<String> texts = new ArrayList<>();
+        for (int i = 0; i < 70; i++) {
+            texts.add(i % 2 == 0 ? "r" : "g b");
+        }
+        try (ClipTextEncoder encoder = vocabularyEncoder("clip-text")) {
+            List<float[]> batch = encoder.encodeBatch(texts);
+
+            assertThat(batch).hasSize(70);
+            float half = (float) Math.sqrt(0.5);
+            assertThat(batch.get(68)).containsExactly(1f, 0f, 0f);
+            assertThat(batch.get(69)).containsExactly(new float[]{0f, half, half}, within(1e-6f));
+        }
+    }
+
+    @Test
+    void encodeBatchOfNoTextsIsEmpty() {
+        try (ClipTextEncoder encoder = vocabularyEncoder("clip-text")) {
+            assertThat(encoder.encodeBatch(List.of())).isEmpty();
+        }
+    }
+
+    @Test
+    void fixedSequenceModelEncodesTextsOneAtATime() {
+        // The fixed fixture declares [batch, 77] but fails for a batch above one, like the original CLIP export
+        List<String> texts = List.of("r", "g g b", "b r r r g g");
+        try (ClipTextEncoder fixed = vocabularyEncoder("clip-text-fixed")) {
+            List<float[]> batch = fixed.encodeBatch(texts);
+
+            assertThat(batch).hasSize(3);
+            try (ClipTextEncoder dynamic = vocabularyEncoder("clip-text")) {
+                List<float[]> expected = dynamic.encodeBatch(texts);
+                for (int i = 0; i < texts.size(); i++) {
+                    assertThat(batch.get(i)).containsExactly(expected.get(i), within(1e-6f));
+                }
+            }
+        }
+    }
+
+    @Test
     void builder_missingTokenizer_throws() {
         TestModels.install(dir, "clip-text", "text_model.onnx");
 
@@ -120,6 +180,18 @@ class ClipTextEncoderTest {
                 .modelSource(TestModels.source(dir))
                 .tokenizer(tokenizer)
                 .build();
+    }
+
+    private ClipTextEncoder vocabularyEncoder(String fixture) {
+        Path modelDir = dir.resolve(fixture);
+        try {
+            Files.createDirectories(modelDir);
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
+        TestModels.install(modelDir, fixture, "text_model.onnx");
+        TestModels.clipVocabulary(modelDir);
+        return ClipTextEncoder.builder().modelSource(TestModels.source(modelDir)).build();
     }
 
     private static long[] ones(int n) {

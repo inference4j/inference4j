@@ -59,7 +59,7 @@ try (ClipTextEncoder encoder = ClipTextEncoder.builder().build()) {
 
 ### Tokenization
 
-Uses byte-level BPE tokenization (`BpeTokenizer`) with CLIP's vocabulary. The tokenizer is automatically loaded from `vocab.json` and `merges.txt` in the model directory. Sequences are wrapped with BOS/EOS tokens and padded to 77 tokens.
+Uses byte-level BPE tokenization (`BpeTokenizer`) with CLIP's vocabulary. The tokenizer is automatically loaded from `vocab.json` and `merges.txt` in the model directory. Sequences are wrapped with BOS/EOS tokens and padded to 77 tokens. `encodeBatch(List<String>)` returns one embedding per text: when `text_model.onnx` has dynamic batch and sequence dimensions it runs the texts together, padded to the longest one; a text model with a fixed sequence length encodes them one at a time. Both give the same embeddings.
 
 ## Image-text similarity
 

@@ -295,6 +295,27 @@ def clip_text():
                  [helper.make_tensor_value_info("text_embeds", FLOAT, ["batch", 3])])
 
 
+def clip_text_fixed():
+    """Like clip_text, but shaped like the original CLIP text export: input_ids and attention_mask are declared
+    [batch, 77], and a Reshape to [77, 3] hard-codes a batch of one, so any batch above one fails at run time."""
+    nodes = [
+        const("depth", [3], np.int64),
+        const("on_off", [0, 1]),
+        const("last_axis", [-1], np.int64),
+        const("one_batch", [77, 3], np.int64),
+        const("token_axis", [0], np.int64),
+        helper.make_node("OneHot", ["input_ids", "depth", "on_off"], ["onehot"], axis=-1),
+        helper.make_node("Cast", ["attention_mask"], ["mask_float"], to=FLOAT),
+        helper.make_node("Unsqueeze", ["mask_float", "last_axis"], ["mask_3d"]),
+        helper.make_node("Mul", ["onehot", "mask_3d"], ["masked"]),
+        helper.make_node("Reshape", ["masked", "one_batch"], ["flat"]),
+        helper.make_node("ReduceSum", ["flat", "token_axis"], ["text_embeds"], keepdims=1),
+    ]
+    return model("clip_text_fixed", nodes,
+                 [helper.make_tensor_value_info(n, INT64, ["batch", 77]) for n in ("input_ids", "attention_mask")],
+                 [helper.make_tensor_value_info("text_embeds", FLOAT, ["batch", 3])])
+
+
 def classifier_nhwc():
     """Returns its 1 x 32 x 32 x 3 (channels last) input unchanged, so each input value is a class score."""
     nodes = [helper.make_node("Identity", ["input"], ["scores"])]
@@ -319,6 +340,7 @@ FIXTURES = {
     "silero-vad": silero_vad,
     "clip-vision": clip_vision,
     "clip-text": clip_text,
+    "clip-text-fixed": clip_text_fixed,
     "classifier-nhwc": classifier_nhwc,
 }
 
