@@ -201,15 +201,15 @@ class EnglishPhonemizerModelTest {
             Map<Integer, PhonemizedToken> byOffset = byOffset(actual.tokens());
             int offset = 0;
             for (JsonNode reference : entry.get("tokens")) {
-                String text = reference.get("text").asText();
+                String text = reference.get(0).asText();
                 tokens++;
                 PhonemizedToken mine = byOffset.get(offset);
-                String referencePhonemes = reference.get("phonemes").isNull() ? "" : reference.get("phonemes").asText();
+                String referencePhonemes = reference.get(3).isNull() ? "" : reference.get(3).asText();
                 if (mine != null && mine.text().equals(text)
                         && referencePhonemes.equals(mine.phonemes() == null ? "" : mine.phonemes())) {
                     tokenMatches++;
                 }
-                offset += text.length() + reference.get("whitespace").asText().length();
+                offset += text.length() + reference.get(2).asText().length();
             }
             distance += editDistance(expected, actual.phonemes());
             length += expected.codePointCount(0, expected.length());
@@ -233,16 +233,15 @@ class EnglishPhonemizerModelTest {
         StringBuilder diff = new StringBuilder();
         int offset = 0;
         for (JsonNode token : reference) {
-            String text = token.get("text").asText();
-            String expected = token.get("phonemes").isNull() ? "" : token.get("phonemes").asText();
+            String text = token.get(0).asText();
+            String expected = token.get(3).isNull() ? "" : token.get(3).asText();
             PhonemizedToken mine = byOffset.get(offset);
             String got = mine == null ? "<split differently>" : mine.text() + "/" + mine.tag() + "=" + mine.phonemes();
             if (mine == null || !mine.text().equals(text) || !expected.equals(mine.phonemes() == null ? ""
                     : mine.phonemes())) {
-                diff.append(String.format("[%s/%s/%s=%s vs %s] ", text, token.get("tag").asText(),
-                        token.get("stage").asText(), expected, got));
+                diff.append(String.format("[%s/%s=%s vs %s] ", text, token.get(1).asText(), expected, got));
             }
-            offset += text.length() + token.get("whitespace").asText().length();
+            offset += text.length() + token.get(2).asText().length();
         }
         return diff.toString();
     }
@@ -327,10 +326,10 @@ class EnglishPhonemizerModelTest {
             cursor = 0;
             int offset = 0;
             for (JsonNode token : entry.get("tokens")) {
-                String text = token.get("text").asText();
+                String text = token.get(0).asText();
                 spans.add(new int[]{offset, offset + text.length()});
-                spanTags.add(token.get("tag").asText());
-                offset += text.length() + token.get("whitespace").asText().length();
+                spanTags.add(token.get(1).asText());
+                offset += text.length() + token.get(2).asText().length();
             }
         }
 
