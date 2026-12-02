@@ -120,7 +120,7 @@ public final class ModelSources {
                         "tokenizer_config.json",
                         "special_tokens_map.json"
                 )),
-                message -> "<|user|>\n<|image_1|>\n" + message + "\n<|end|>\n<|assistant|>\n"
+                PresetChatTemplates.phi3Vision()
         );
     }
 

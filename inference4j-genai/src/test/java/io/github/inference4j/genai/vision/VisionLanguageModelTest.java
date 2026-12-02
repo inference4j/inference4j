@@ -15,6 +15,7 @@
  */
 package io.github.inference4j.genai.vision;
 
+import ai.onnxruntime.genai.GeneratorParams;
 import ai.onnxruntime.genai.Model;
 import ai.onnxruntime.genai.MultiModalProcessor;
 import io.github.inference4j.genai.vision.VisionInput;
@@ -22,6 +23,7 @@ import io.github.inference4j.genai.vision.VisionLanguageModel;
 import io.github.inference4j.generation.ChatTemplate;
 import io.github.inference4j.generation.GenerationResult;
 import org.junit.jupiter.api.Test;
+import org.mockito.MockedConstruction;
 
 import java.nio.file.Path;
 
@@ -50,6 +52,37 @@ class VisionLanguageModelTest {
 		assertThat(result.text()).isEqualTo("A cat sitting on a mat.");
 		assertThat(result.generatedTokens()).isEqualTo(10);
 		assertThat(result.duration()).isEqualTo(java.time.Duration.ofMillis(250));
+	}
+
+	@Test
+	void defaultTemperatureTurnsSamplingOff() throws Exception {
+		VisionLanguageModel vlm = new VisionLanguageModel(
+				mock(Model.class), mock(MultiModalProcessor.class), PHI3V_TEMPLATE, 1024, 0.0, 0, 0.0);
+
+		try (MockedConstruction<GeneratorParams> constructed = mockConstruction(GeneratorParams.class)) {
+			vlm.createParams();
+
+			GeneratorParams params = constructed.constructed().get(0);
+			verify(params).setSearchOption("do_sample", false);
+			verify(params).setSearchOption("max_length", 1024);
+			verify(params, never()).setSearchOption(eq("temperature"), anyDouble());
+		}
+	}
+
+	@Test
+	void positiveTemperatureTurnsSamplingOn() throws Exception {
+		VisionLanguageModel vlm = new VisionLanguageModel(
+				mock(Model.class), mock(MultiModalProcessor.class), PHI3V_TEMPLATE, 1024, 0.7, 20, 0.8);
+
+		try (MockedConstruction<GeneratorParams> constructed = mockConstruction(GeneratorParams.class)) {
+			vlm.createParams();
+
+			GeneratorParams params = constructed.constructed().get(0);
+			verify(params).setSearchOption("do_sample", true);
+			verify(params).setSearchOption("temperature", 0.7);
+			verify(params).setSearchOption("top_k", 20);
+			verify(params).setSearchOption("top_p", 0.8);
+		}
 	}
 
 	@Test

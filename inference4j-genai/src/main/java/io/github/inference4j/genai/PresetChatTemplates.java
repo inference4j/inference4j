@@ -46,6 +46,26 @@ final class PresetChatTemplates {
         });
     }
 
+    /**
+     * Phi-3.5 Vision: Phi-3 turns, with the {@code <|image_1|>} placeholder on its own line at the start of the first
+     * user message and a newline before each {@code <|end|>}.
+     */
+    static ChatTemplate phi3Vision() {
+        return of(messages -> {
+            StringBuilder prompt = new StringBuilder();
+            boolean image = false;
+            for (ChatMessage message : messages) {
+                prompt.append("<|").append(role(message)).append("|>\n");
+                if (!image && message.role() == Role.USER) {
+                    prompt.append("<|image_1|>\n");
+                    image = true;
+                }
+                prompt.append(message.content()).append("\n<|end|>\n");
+            }
+            return prompt.append("<|assistant|>\n").toString();
+        });
+    }
+
     /** Phi-4: {@code <|role|>} markers without newlines. */
     static ChatTemplate phi4() {
         return of(messages -> {

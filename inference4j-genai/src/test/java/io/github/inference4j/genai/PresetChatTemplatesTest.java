@@ -37,6 +37,8 @@ class PresetChatTemplatesTest {
     void singleMessagesAreFormattedAsBefore() {
         assertThat(ModelSources.phi3Mini().chatTemplate().format("Hi"))
                 .isEqualTo("<|user|>\nHi<|end|>\n<|assistant|>\n");
+        assertThat(ModelSources.phi3Vision().chatTemplate().format("Hi"))
+                .isEqualTo("<|user|>\n<|image_1|>\nHi\n<|end|>\n<|assistant|>\n");
         assertThat(ModelSources.phi4Mini().chatTemplate().format("Hi"))
                 .isEqualTo("<|user|>Hi<|end|><|assistant|>");
         assertThat(ModelSources.deepSeekR1_1_5B().chatTemplate().format("Hi"))
@@ -58,6 +60,13 @@ class PresetChatTemplatesTest {
                         + "<|user|>\nBye<|end|>\n<|assistant|>\n");
         assertThat(ModelSources.phi4Mini().chatTemplate().format(CONVERSATION)).isEqualTo(
                 "<|system|>Be brief.<|end|><|user|>Hi<|end|><|assistant|>Hello.<|end|><|user|>Bye<|end|><|assistant|>");
+    }
+
+    @Test
+    void phiVisionPutsTheImageInTheFirstUserMessageOnly() {
+        assertThat(ModelSources.phi3Vision().chatTemplate().format(CONVERSATION)).isEqualTo(
+                "<|system|>\nBe brief.\n<|end|>\n<|user|>\n<|image_1|>\nHi\n<|end|>\n"
+                        + "<|assistant|>\nHello.\n<|end|>\n<|user|>\nBye\n<|end|>\n<|assistant|>\n");
     }
 
     @Test
