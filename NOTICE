@@ -58,7 +58,10 @@ This product includes software ported from KittenTTS
 inference4j-core's io.github.inference4j.phonemizer.EnglishTextNormalizer, ported
 from kittenml/kittentts2_tiny/frontend/tts_norm.py, and the dictionary and
 neural fallback in io.github.inference4j.phonemizer.WordFallback, ported from
-kittenml/kittentts2_tiny/frontend/english.py.
+kittenml/kittentts2_tiny/frontend/english.py; and the text chunking and waveform
+post-processing in io.github.inference4j.audio.StyleSpeechModel, ported from
+kittenml/kittentts2_tiny/frontend/__init__.py and kittenml/kittentts2_tiny/model.py
+(kittenml 0.9.9).
 KittenTTS is by KittenML and is distributed under the Apache License, Version
 2.0 (see LICENSE).
 

@@ -84,4 +84,33 @@ class AudioWriterTest {
         // 44-byte header + 3 samples * 2 bytes each = 50 bytes
         assertThat(Files.size(file)).isEqualTo(50);
     }
+
+    @Test
+    void toBytesMatchesTheWrittenFile() throws IOException {
+        AudioData audio = new AudioData(new float[]{0.25f, -0.75f, 1.5f}, 24000);
+        Path file = tempDir.resolve("file.wav");
+
+        AudioWriter.write(audio, file);
+
+        assertThat(AudioWriter.toBytes(audio)).isEqualTo(Files.readAllBytes(file));
+    }
+
+    @Test
+    void writeToStreamWritesTheWavAndLeavesTheStreamOpen() throws IOException {
+        AudioData audio = new AudioData(new float[]{0.1f, 0.2f}, 24000);
+        java.io.ByteArrayOutputStream out = new java.io.ByteArrayOutputStream();
+
+        AudioWriter.write(audio, out);
+        out.write(7);
+
+        byte[] bytes = out.toByteArray();
+        assertThat(bytes).hasSize(44 + 4 + 1);
+        assertThat(new String(bytes, 0, 4, java.nio.charset.StandardCharsets.US_ASCII)).isEqualTo("RIFF");
+        // sample rate at byte 24, little-endian
+        assertThat(java.nio.ByteBuffer.wrap(bytes, 24, 4).order(java.nio.ByteOrder.LITTLE_ENDIAN).getInt())
+                .isEqualTo(24000);
+        Path file = tempDir.resolve("stream.wav");
+        Files.write(file, java.util.Arrays.copyOf(bytes, bytes.length - 1));
+        assertThat(AudioLoader.load(file).samples()).containsExactly(new float[]{0.1f, 0.2f}, within(2.0f / 32768));
+    }
 }

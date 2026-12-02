@@ -92,6 +92,16 @@ public final class EnglishPhonemizer implements Phonemizer, AutoCloseable {
     }
 
     /**
+     * Expands numbers, dates, times, money, units and abbreviations to words, as {@link #phonemize(String)} does
+     * first; with {@link Builder#normalizeText(boolean) normalizeText(false)} only strips the text.
+     */
+    @Override
+    public String normalize(String text) {
+        Objects.requireNonNull(text, "text");
+        return normalizeText ? EnglishTextNormalizer.normalize(text) : text.strip();
+    }
+
+    /**
      * Phonemizes a text and returns the detail: the normalized text, and each token with its tag, phonemes and
      * where they came from.
      *
@@ -100,7 +110,7 @@ public final class EnglishPhonemizer implements Phonemizer, AutoCloseable {
      */
     public PhonemizedText phonemizeDetailed(String text) {
         Objects.requireNonNull(text, "text");
-        String normalized = normalizeText ? EnglishTextNormalizer.normalize(text) : text.strip();
+        String normalized = normalize(text);
         List<EnglishTokenizer.Token> tokens = EnglishTokenizer.tokenize(normalized);
         if (tokens.isEmpty()) {
             return new PhonemizedText(normalized, "", List.of());

@@ -49,6 +49,30 @@ public final class AudioWriter {
      * @throws IOException if the file cannot be written
      */
     public static void write(AudioData audio, Path path) throws IOException {
+        try (OutputStream out = Files.newOutputStream(path)) {
+            out.write(toBytes(audio));
+        }
+    }
+
+    /**
+     * Writes audio data as 16-bit PCM WAV to a stream, for example an HTTP response with content type
+     * {@code audio/wav}. The stream is not closed.
+     *
+     * @param audio the audio data to write (mono float32 samples)
+     * @param out   the stream to write to
+     * @throws IOException if the stream cannot be written
+     */
+    public static void write(AudioData audio, OutputStream out) throws IOException {
+        out.write(toBytes(audio));
+    }
+
+    /**
+     * Encodes audio data as a 16-bit PCM WAV file in memory.
+     *
+     * @param audio the audio data to encode (mono float32 samples)
+     * @return the WAV file's bytes, header included
+     */
+    public static byte[] toBytes(AudioData audio) {
         float[] samples = audio.samples();
         int sampleRate = audio.sampleRate();
         int dataSize = samples.length * BYTES_PER_SAMPLE;
@@ -59,10 +83,7 @@ public final class AudioWriter {
 
         writeHeader(buffer, sampleRate, dataSize);
         writeSamples(buffer, samples);
-
-        try (OutputStream out = Files.newOutputStream(path)) {
-            out.write(buffer.array());
-        }
+        return buffer.array();
     }
 
     private static void writeHeader(ByteBuffer buffer, int sampleRate, int dataSize) {
