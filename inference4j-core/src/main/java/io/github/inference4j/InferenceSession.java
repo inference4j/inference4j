@@ -104,8 +104,9 @@ public class InferenceSession implements AutoCloseable {
     /**
      * Creates a session from an ONNX model file with a configurer for custom options.
      *
-     * <p>Applies default options (thread counts, optimization level) first, then
-     * invokes the configurer to customize further (e.g., add GPU execution providers).
+     * <p>Applies default options first (all graph optimizations; thread counts left to ONNX Runtime, see
+     * {@link SessionOptions}), then invokes the configurer to customize further (e.g., thread counts or
+     * GPU execution providers).
      *
      * @param modelPath  path to the {@code .onnx} model file
      * @param configurer callback to customize session options
@@ -117,9 +118,7 @@ public class InferenceSession implements AutoCloseable {
         try {
             OrtEnvironment env = OrtEnvironment.getEnvironment();
             try (OrtSession.SessionOptions opts = new OrtSession.SessionOptions()) {
-                int cpus = Runtime.getRuntime().availableProcessors();
-                opts.setIntraOpNumThreads(cpus);
-                opts.setInterOpNumThreads(cpus);
+                // Thread counts stay at ONNX Runtime's defaults; see SessionOptions
                 opts.setOptimizationLevel(OrtSession.SessionOptions.OptLevel.ALL_OPT);
                 configurer.configure(opts);
                 OrtSession session = env.createSession(modelPath.toString(), opts);

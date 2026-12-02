@@ -31,6 +31,33 @@ class SessionOptionsTest {
     }
 
     @Test
+    void defaultsLeaveThreadCountsToOnnxRuntime() {
+        SessionOptions options = SessionOptions.defaults();
+        assertThat(options.intraOpNumThreads()).isEqualTo(SessionOptions.RUNTIME_DEFAULT);
+        assertThat(options.interOpNumThreads()).isEqualTo(SessionOptions.RUNTIME_DEFAULT);
+    }
+
+    @Test
+    void builderKeepsCustomThreadCounts() {
+        SessionOptions options = SessionOptions.builder()
+                .intraOpNumThreads(4)
+                .interOpNumThreads(1)
+                .build();
+        assertThat(options.intraOpNumThreads()).isEqualTo(4);
+        assertThat(options.interOpNumThreads()).isEqualTo(1);
+    }
+
+    @Test
+    void negativeThreadCountIsRejected() {
+        assertThatThrownBy(() -> SessionOptions.builder().intraOpNumThreads(-1))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("intraOpNumThreads");
+        assertThatThrownBy(() -> SessionOptions.builder().interOpNumThreads(-2))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("interOpNumThreads");
+    }
+
+    @Test
     void builder_returnsNonNull() {
         SessionOptions options = SessionOptions.builder().build();
         assertThat(options).isNotNull();
