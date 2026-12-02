@@ -30,6 +30,7 @@ import org.slf4j.LoggerFactory;
 import java.awt.*;
 import java.awt.image.BufferedImage;
 import java.nio.file.Path;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 
@@ -60,8 +61,9 @@ import java.util.Map;
  *
  * <h2>Preprocessing</h2>
  * <ul>
- *   <li>Resize to {@code inputSize x inputSize} via bilinear interpolation (aspect ratio NOT preserved)</li>
- *   <li>Normalization: {@code pixel / 255} only (no ImageNet mean/std, no letterbox padding)</li>
+ *   <li>Letterbox to {@code inputSize x inputSize}: bilinear resize that keeps the aspect ratio, centered, padded
+ *       with gray (114), as Ultralytics does</li>
+ *   <li>Normalization: {@code pixel / 255} only (no ImageNet mean/std)</li>
  *   <li>Input layout: NCHW {@code [1, 3, inputSize, inputSize]}</li>
  * </ul>
  *
@@ -112,6 +114,8 @@ public class Yolo26Detector
 
     private static final String DEFAULT_MODEL_ID = "inference4j/yolo26n";
 
+    private static final Color PAD_COLOR = new Color(114, 114, 114);
+
     private final Labels labels;
     private final String inputName;
     private final int inputSize;
@@ -123,7 +127,7 @@ public class Yolo26Detector
         super(session,
                 createPreprocessor(inputName, inputSize),
                 ctx -> decodeDetections(ctx.outputs(), labels, defaultConfidenceThreshold, maxDetections,
-                        ctx.input().getWidth(), ctx.input().getHeight()));
+                        inputSize, ctx.input().getWidth(), ctx.input().getHeight()));
         this.maxDetections = maxDetections;
         this.labels = labels;
         this.inputName = inputName;
@@ -152,7 +156,7 @@ public class Yolo26Detector
         PreprocessResult result = preprocessor.process(image);
         Map<String, Tensor> outputs = session.run(result.tensors());
         return decodeDetections(outputs, labels, confidenceThreshold, maxDetections,
-                image.getWidth(), image.getHeight());
+                inputSize, image.getWidth(), image.getHeight());
     }
 
     /** Detects objects with a confidence threshold other than the configured one. */
@@ -166,20 +170,13 @@ public class Yolo26Detector
     private static io.github.inference4j.processing.Preprocessor<BufferedImage, PreprocessResult> createPreprocessor(
             String inputName, int inputSize) {
         return image -> {
-            BufferedImage resized = resize(image, inputSize);
-            Tensor tensor = imageToTensor(resized);
+            BufferedImage letterboxed = DetectionOps.Letterbox.centered(image.getWidth(), image.getHeight(), inputSize)
+                    .apply(image, PAD_COLOR);
+            Tensor tensor = imageToTensor(letterboxed);
             return PreprocessResult.of(Map.of(inputName, tensor));
         };
     }
 
-    static BufferedImage resize(BufferedImage image, int targetSize) {
-        BufferedImage result = new BufferedImage(targetSize, targetSize, BufferedImage.TYPE_INT_RGB);
-        Graphics2D g = result.createGraphics();
-        g.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BILINEAR);
-        g.drawImage(image, 0, 0, targetSize, targetSize, null);
-        g.dispose();
-        return result;
-    }
 
     private static Tensor imageToTensor(BufferedImage image) {
         int w = image.getWidth();
@@ -191,7 +188,7 @@ public class Yolo26Detector
 
     private static List<Detection> decodeDetections(Map<String, Tensor> outputs,
                                                      Labels labels, float confThreshold, int maxDetections,
-                                                     int origWidth, int origHeight) {
+                                                     int inputSize, int origWidth, int origHeight) {
         float[] logitsData = null;
         long[] logitsShape = null;
         float[] boxesData = null;
@@ -214,24 +211,34 @@ public class Yolo26Detector
         }
 
         return postProcess(logitsData, logitsShape, boxesData, boxesShape,
-                labels, confThreshold, maxDetections, origWidth, origHeight);
+                labels, confThreshold, maxDetections, inputSize, origWidth, origHeight);
     }
 
     static List<Detection> postProcess(float[] logitsData, long[] logitsShape,
                                        float[] boxesData, long[] boxesShape,
                                        Labels labels, float confThreshold,
-                                       int origWidth, int origHeight) {
+                                       int inputSize, int origWidth, int origHeight) {
         return postProcess(logitsData, logitsShape, boxesData, boxesShape, labels, confThreshold,
-                Integer.MAX_VALUE, origWidth, origHeight);
+                Integer.MAX_VALUE, inputSize, origWidth, origHeight);
     }
 
     static List<Detection> postProcess(float[] logitsData, long[] logitsShape,
                                        float[] boxesData, long[] boxesShape,
                                        Labels labels, float confThreshold, int maxDetections,
-                                       int origWidth, int origHeight) {
-        return DetectionOps.decodeQueries(logitsData, boxesData, (int) logitsShape[1], (int) logitsShape[2],
-                confThreshold, origWidth, origHeight, labels, DetectionOps.QueryDecoding.BEST_CLASS_PER_QUERY,
-                maxDetections);
+                                       int inputSize, int origWidth, int origHeight) {
+        // Boxes are normalized to the letterboxed input: decode in input pixels, then undo the letterbox.
+        // The best (query, class) pairs, as Ultralytics' end-to-end post-processing selects them.
+        List<Detection> inInput = DetectionOps.decodeQueries(logitsData, boxesData, (int) logitsShape[1],
+                (int) logitsShape[2], confThreshold, inputSize, inputSize, labels,
+                DetectionOps.QueryDecoding.TOP_PAIRS, maxDetections);
+        DetectionOps.Letterbox letterbox = DetectionOps.Letterbox.centered(origWidth, origHeight, inputSize);
+        List<Detection> detections = new ArrayList<>(inInput.size());
+        for (Detection d : inInput) {
+            BoundingBox b = d.box();
+            detections.add(new Detection(letterbox.toOriginal(new float[]{b.x1(), b.y1(), b.x2(), b.y2()},
+                    origWidth, origHeight), d.label(), d.classIndex(), d.confidence()));
+        }
+        return detections;
     }
 
     // --- Utilities ---

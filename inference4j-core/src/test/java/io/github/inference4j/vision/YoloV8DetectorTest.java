@@ -153,6 +153,35 @@ class YoloV8DetectorTest {
     }
 
     @Test
+    void overlappingBoxesOfDifferentClassesAreBothKeptByDefault() {
+        // A person and a bicycle at the same place
+        float[] output = createOutput(
+                new float[]{320, 320, 100, 100, 0.9f, 0.0f, 0.0f, 0.0f, 0.0f},
+                new float[]{325, 325, 100, 100, 0.0f, 0.7f, 0.0f, 0.0f, 0.0f}
+        );
+
+        List<Detection> results = YoloV8Detector.postProcess(output, shape(2),
+                TEST_LABELS, 0.25f, 0.45f, Integer.MAX_VALUE, false,
+                SCALE, PAD_X, PAD_Y, ORIG_W, ORIG_H);
+
+        assertThat(results).extracting(Detection::label).containsExactly("person", "bicycle");
+    }
+
+    @Test
+    void classAgnosticNmsKeepsOneBoxPerObject() {
+        float[] output = createOutput(
+                new float[]{320, 320, 100, 100, 0.9f, 0.0f, 0.0f, 0.0f, 0.0f},
+                new float[]{325, 325, 100, 100, 0.0f, 0.7f, 0.0f, 0.0f, 0.0f}
+        );
+
+        List<Detection> results = YoloV8Detector.postProcess(output, shape(2),
+                TEST_LABELS, 0.25f, 0.45f, Integer.MAX_VALUE, true,
+                SCALE, PAD_X, PAD_Y, ORIG_W, ORIG_H);
+
+        assertThat(results).extracting(Detection::label).containsExactly("person");
+    }
+
+    @Test
     void postProcess_sortedByConfidenceDescending() {
         // Three non-overlapping detections with different confidences
         float[] output = createOutput(

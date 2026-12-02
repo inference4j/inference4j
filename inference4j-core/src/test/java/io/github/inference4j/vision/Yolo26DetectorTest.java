@@ -42,6 +42,7 @@ class Yolo26DetectorTest {
     // Default image dimensions
     private static final int ORIG_W = 1280;
     private static final int ORIG_H = 720;
+    private static final int INPUT = 640;
 
     /**
      * Creates synthetic logits array [1, numProposals, numClasses].
@@ -94,7 +95,7 @@ class Yolo26DetectorTest {
         );
 
         List<Detection> results = Yolo26Detector.postProcess(logits, logitsShape(),
-                boxes, boxesShape(), TEST_LABELS, 0.5f, ORIG_W, ORIG_H);
+                boxes, boxesShape(), TEST_LABELS, 0.5f, INPUT, ORIG_W, ORIG_H);
 
         assertThat(results).hasSize(1);
         assertThat(results.get(0).label()).isEqualTo("person");
@@ -112,23 +113,23 @@ class Yolo26DetectorTest {
 
         // With threshold just below 0.5, should pass
         List<Detection> results = Yolo26Detector.postProcess(logits, logitsShape(),
-                boxes, boxesShape(), TEST_LABELS, 0.49f, ORIG_W, ORIG_H);
+                boxes, boxesShape(), TEST_LABELS, 0.49f, INPUT, ORIG_W, ORIG_H);
 
         assertThat(results).hasSize(1);
         assertThat(results.get(0).confidence()).isCloseTo(0.5f, within(1e-5f));
 
         // With threshold just above 0.5, should be filtered
         List<Detection> filtered = Yolo26Detector.postProcess(logits, logitsShape(),
-                boxes, boxesShape(), TEST_LABELS, 0.51f, ORIG_W, ORIG_H);
+                boxes, boxesShape(), TEST_LABELS, 0.51f, INPUT, ORIG_W, ORIG_H);
 
         assertThat(filtered).isEmpty();
     }
 
     @Test
     void postProcess_correctCoordinateConversion() {
-        // Normalized box: cx=0.5, cy=0.5, w=0.25, h=0.5
-        // → x1=(0.5-0.125)*1280=480, y1=(0.5-0.25)*720=180
-        //   x2=(0.5+0.125)*1280=800, y2=(0.5+0.25)*720=540
+        // 1280x720 letterboxed into 640x640: scale 0.5, image 640x360, 140 px of padding above and below.
+        // Normalized box cx=0.5, cy=0.5, w=0.25, h=0.5 → input pixels x 240..400, y 160..480
+        // → original x=240/0.5=480 .. 800, y=(160-140)/0.5=40 .. (480-140)/0.5=680
         float[] logits = createLogits(
                 new float[]{3.0f, -5f, -5f, -5f, -5f}
         );
@@ -137,14 +138,30 @@ class Yolo26DetectorTest {
         );
 
         List<Detection> results = Yolo26Detector.postProcess(logits, logitsShape(),
-                boxes, boxesShape(), TEST_LABELS, 0.5f, ORIG_W, ORIG_H);
+                boxes, boxesShape(), TEST_LABELS, 0.5f, INPUT, ORIG_W, ORIG_H);
 
         assertThat(results).hasSize(1);
         BoundingBox box = results.get(0).box();
         assertThat(box.x1()).isCloseTo(480f, within(1e-1f));
-        assertThat(box.y1()).isCloseTo(180f, within(1e-1f));
+        assertThat(box.y1()).isCloseTo(40f, within(1e-1f));
         assertThat(box.x2()).isCloseTo(800f, within(1e-1f));
-        assertThat(box.y2()).isCloseTo(540f, within(1e-1f));
+        assertThat(box.y2()).isCloseTo(680f, within(1e-1f));
+    }
+
+    @Test
+    void oneQueryCanYieldSeveralClasses() {
+        // One query confident about both person and bicycle: both pairs are kept, as Ultralytics does
+        float[] logits = createLogits(
+                new float[]{3.0f, 2.0f, -5f, -5f, -5f}
+        );
+        float[] boxes = createBoxes(
+                new float[]{0.5f, 0.5f, 0.2f, 0.2f}
+        );
+
+        List<Detection> results = Yolo26Detector.postProcess(logits, logitsShape(),
+                boxes, boxesShape(), TEST_LABELS, 0.5f, INPUT, ORIG_W, ORIG_H);
+
+        assertThat(results).extracting(Detection::label).containsExactly("person", "bicycle");
     }
 
     @Test
@@ -163,7 +180,7 @@ class Yolo26DetectorTest {
         );
 
         List<Detection> results = Yolo26Detector.postProcess(logits, logitsShape(),
-                boxes, boxesShape(), TEST_LABELS, 0.5f, ORIG_W, ORIG_H);
+                boxes, boxesShape(), TEST_LABELS, 0.5f, INPUT, ORIG_W, ORIG_H);
 
         assertThat(results).hasSize(3);
         assertThat(results.get(0).confidence()).isGreaterThan(results.get(1).confidence());
@@ -182,7 +199,7 @@ class Yolo26DetectorTest {
         );
 
         List<Detection> results = Yolo26Detector.postProcess(logits, logitsShape(),
-                boxes, boxesShape(), TEST_LABELS, 0.5f, ORIG_W, ORIG_H);
+                boxes, boxesShape(), TEST_LABELS, 0.5f, INPUT, ORIG_W, ORIG_H);
 
         assertThat(results).isEmpty();
     }
@@ -198,7 +215,7 @@ class Yolo26DetectorTest {
         );
 
         List<Detection> results = Yolo26Detector.postProcess(logits, logitsShape(),
-                boxes, boxesShape(), TEST_LABELS, 0.5f, ORIG_W, ORIG_H);
+                boxes, boxesShape(), TEST_LABELS, 0.5f, INPUT, ORIG_W, ORIG_H);
 
         assertThat(results).hasSize(1);
         assertThat(results.get(0).label()).isEqualTo("motorcycle");
@@ -217,7 +234,7 @@ class Yolo26DetectorTest {
         );
 
         List<Detection> results = Yolo26Detector.postProcess(logits, logitsShape(),
-                boxes, boxesShape(), TEST_LABELS, 0.5f, ORIG_W, ORIG_H);
+                boxes, boxesShape(), TEST_LABELS, 0.5f, INPUT, ORIG_W, ORIG_H);
 
         assertThat(results).hasSize(1);
         BoundingBox box = results.get(0).box();

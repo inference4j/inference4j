@@ -21,6 +21,7 @@ import io.github.inference4j.processing.MathOps;
 
 import java.awt.Color;
 import java.awt.Graphics2D;
+import java.awt.RenderingHints;
 import java.awt.image.BufferedImage;
 import java.util.ArrayList;
 import java.util.List;
@@ -68,10 +69,11 @@ public final class DetectionOps {
             return new Letterbox((float) scale, 0f, 0f, (int) (width * scale), (int) (height * scale), targetSize);
         }
 
-        /** Draws the scaled image on a square canvas filled with {@code padding}. */
+        /** Draws the scaled image, resized with bilinear interpolation, on a square canvas filled with {@code padding}. */
         public BufferedImage apply(BufferedImage image, Color padding) {
             BufferedImage result = new BufferedImage(targetSize, targetSize, BufferedImage.TYPE_INT_RGB);
             Graphics2D g = result.createGraphics();
+            g.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BILINEAR);
             g.setColor(padding);
             g.fillRect(0, 0, targetSize, targetSize);
             g.drawImage(image, Math.round(padX), Math.round(padY), scaledWidth, scaledHeight, null);
