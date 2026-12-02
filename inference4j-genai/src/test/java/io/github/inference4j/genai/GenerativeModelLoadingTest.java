@@ -15,6 +15,7 @@
  */
 package io.github.inference4j.genai;
 
+import ai.onnxruntime.genai.Config;
 import ai.onnxruntime.genai.Model;
 import ai.onnxruntime.genai.MultiModalProcessor;
 import ai.onnxruntime.genai.Tokenizer;
@@ -115,6 +116,34 @@ class GenerativeModelLoadingTest {
                 .hasMessageContaining(modelDir.resolve("genai_config.json").toString());
 
         assertThat(source.held).hasValue(0);
+    }
+
+    @Test
+    void aGreedyConfigWithTopKOneGetsASamplingTopK() throws Exception {
+        Files.writeString(modelDir.resolve("genai_config.json"),
+                "{\"search\": {\"do_sample\": false, \"top_k\": 1}}");
+
+        try (MockedConstruction<Config> configs = mockConstruction(Config.class);
+             MockedConstruction<Model> loaded = mockConstruction(Model.class);
+             MockedConstruction<Tokenizer> tokenizers = mockConstruction(Tokenizer.class)) {
+            TextGenerator.builder().modelSource(source).chatTemplate(TEMPLATE).build().close();
+
+            verify(configs.constructed().get(0)).overlay("{\"search\":{\"top_k\":50}}");
+        }
+    }
+
+    @Test
+    void aSamplingConfigKeepsItsTopK() throws Exception {
+        Files.writeString(modelDir.resolve("genai_config.json"),
+                "{\"search\": {\"do_sample\": true, \"top_k\": 20}}");
+
+        try (MockedConstruction<Config> configs = mockConstruction(Config.class);
+             MockedConstruction<Model> loaded = mockConstruction(Model.class);
+             MockedConstruction<Tokenizer> tokenizers = mockConstruction(Tokenizer.class)) {
+            TextGenerator.builder().modelSource(source).chatTemplate(TEMPLATE).build().close();
+
+            assertThat(configs.constructed()).isEmpty();
+        }
     }
 
     @Test

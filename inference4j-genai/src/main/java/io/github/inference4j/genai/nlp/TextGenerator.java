@@ -43,6 +43,11 @@ import java.util.function.Consumer;
  * ergonomic builder API. The model's chat template is applied to format
  * prompts before tokenization.
  *
+ * <p>Decoding follows the model's {@code genai_config.json} unless {@code temperature}
+ * is set: some models decode greedily by default (the Phi presets), others sample
+ * (Qwen3, DeepSeek-R1, SmolLM3). {@code temperature(0)} always decodes greedily,
+ * and a temperature above zero always samples.
+ *
  * <p>Usage:
  * <pre>{@code
  * try (var gen = TextGenerator.builder()
@@ -129,8 +134,11 @@ public class TextGenerator extends AbstractGenerativeTask<String, GenerationResu
     protected GeneratorParams createParams() throws GenAIException {
         GeneratorParams params = super.createParams();
         params.setSearchOption("max_length", maxLength);
-        if (temperature > 0) {
-            params.setSearchOption("temperature", temperature);
+        if (!Double.isNaN(temperature)) {
+            params.setSearchOption("do_sample", temperature > 0);
+            if (temperature > 0) {
+                params.setSearchOption("temperature", temperature);
+            }
         }
         if (topK > 0) {
             params.setSearchOption("top_k", topK);
@@ -239,7 +247,7 @@ public class TextGenerator extends AbstractGenerativeTask<String, GenerationResu
         private ModelSource modelSource;
         private ChatTemplate chatTemplate;
         private int maxLength = 1024;
-        private double temperature = 1.0;
+        private double temperature = Double.NaN;
         private int topK = 0;
         private double topP = 0.0;
         private int intraOpThreads;
@@ -276,7 +284,17 @@ public class TextGenerator extends AbstractGenerativeTask<String, GenerationResu
             return this;
         }
 
+        /**
+         * Sets the sampling temperature: {@code 0} decodes greedily, a value above {@code 0} samples. When not set,
+         * the model's {@code genai_config.json} decides whether to sample and with which temperature, top-k and
+         * top-p, as its authors recommend. When sampling, {@link #topK(int)} and {@link #topP(double)} left unset
+         * also come from {@code genai_config.json}, except a {@code top_k} of 1 in a greedy-by-default config (the
+         * Phi presets), which becomes 50 so that sampling is not greedy in disguise.
+         */
         public Builder temperature(double temperature) {
+            if (!(temperature >= 0)) {
+                throw new IllegalArgumentException("temperature must be 0 or more");
+            }
             this.temperature = temperature;
             return this;
         }

@@ -34,9 +34,13 @@ import java.util.Set;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.anyBoolean;
+import static org.mockito.ArgumentMatchers.anyDouble;
 import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockConstruction;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -57,6 +61,58 @@ class TextGeneratorTest {
         assertThat(result.promptTokens()).isEqualTo(12);
         assertThat(result.generatedTokens()).isEqualTo(5);
         assertThat(result.duration()).isEqualTo(java.time.Duration.ofMillis(120));
+    }
+
+    @Test
+    void unsetTemperatureLeavesDecodingToTheModelConfig() throws Exception {
+        TextGenerator gen = new TextGenerator(mock(Model.class), mock(Tokenizer.class), DUMMY_TEMPLATE,
+                100, Double.NaN, 0, 0.0);
+
+        try (MockedConstruction<GeneratorParams> constructed = mockConstruction(GeneratorParams.class)) {
+            gen.createParams();
+
+            GeneratorParams params = constructed.constructed().get(0);
+            verify(params, never()).setSearchOption(eq("do_sample"), anyBoolean());
+            verify(params, never()).setSearchOption(eq("temperature"), anyDouble());
+        }
+    }
+
+    @Test
+    void zeroTemperatureTurnsSamplingOff() throws Exception {
+        TextGenerator gen = new TextGenerator(mock(Model.class), mock(Tokenizer.class), DUMMY_TEMPLATE,
+                100, 0.0, 0, 0.0);
+
+        try (MockedConstruction<GeneratorParams> constructed = mockConstruction(GeneratorParams.class)) {
+            gen.createParams();
+
+            GeneratorParams params = constructed.constructed().get(0);
+            verify(params).setSearchOption("do_sample", false);
+            verify(params, never()).setSearchOption(eq("temperature"), anyDouble());
+        }
+    }
+
+    @Test
+    void positiveTemperatureTurnsSamplingOn() throws Exception {
+        TextGenerator gen = new TextGenerator(mock(Model.class), mock(Tokenizer.class), DUMMY_TEMPLATE,
+                100, 0.7, 20, 0.8);
+
+        try (MockedConstruction<GeneratorParams> constructed = mockConstruction(GeneratorParams.class)) {
+            gen.createParams();
+
+            GeneratorParams params = constructed.constructed().get(0);
+            verify(params).setSearchOption("do_sample", true);
+            verify(params).setSearchOption("temperature", 0.7);
+            verify(params).setSearchOption("top_k", 20);
+            verify(params).setSearchOption("top_p", 0.8);
+        }
+    }
+
+    @Test
+    void builderRejectsANegativeTemperature() {
+        assertThatThrownBy(() -> TextGenerator.builder().temperature(-0.1))
+                .isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> TextGenerator.builder().temperature(Double.NaN))
+                .isInstanceOf(IllegalArgumentException.class);
     }
 
     @Test

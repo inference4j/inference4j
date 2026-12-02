@@ -94,7 +94,7 @@ try (var vision = VisionLanguageModel.builder()
 | `.chatTemplate(ChatTemplate)` | `ChatTemplate` | — | Prompt formatting (must include the model's image placeholder) |
 | `.maxLength(int)` | `int` | `4096` | Maximum total sequence length (input image tokens + output tokens) |
 | `.temperature(double)` | `double` | `0.0` | Sampling temperature (0 = greedy, whatever the model's `genai_config.json` says) |
-| `.topK(int)` | `int` | `0` (unset) | Top-K sampling; when sampling and unset, the value in `genai_config.json` applies |
+| `.topK(int)` | `int` | `0` (unset) | Top-K sampling; when sampling and unset, the value in `genai_config.json` applies (a `top_k` of 1 in a greedy-by-default config, as in Phi-3.5 Vision, becomes 50) |
 | `.topP(double)` | `double` | `0.0` (unset) | Nucleus sampling; when sampling and unset, the value in `genai_config.json` applies |
 | `.intraOpThreads(int)` | `int` | all cores | Threads per ONNX Runtime session. Applied as an overlay on the model's `genai_config.json`; the files on disk are not changed |
 
