@@ -34,10 +34,15 @@ import io.github.inference4j.model.ResolvedModel;
 /**
  * Vision-language model backed by onnxruntime-genai.
  *
- * <p>Wraps multimodal models (Phi-3 Vision, Phi-3.5 Vision) that accept an
- * image and a text prompt and generate text output. Image preprocessing,
- * vision encoding, autoregressive decoding, KV cache, and sampling are all
- * handled natively by onnxruntime-genai's C++ layer.
+ * <p>Wraps onnxruntime-genai multimodal models that accept an image and a
+ * text prompt and generate text output. Image preprocessing, vision encoding,
+ * autoregressive decoding, KV cache, and sampling are all handled natively by
+ * onnxruntime-genai's C++ layer. The chat template places the model's image
+ * placeholder in the prompt, so a custom model needs a template that matches it.
+ *
+ * <p>Decoding is greedy by default, whatever the model's {@code genai_config.json}
+ * says. A {@code temperature} above zero turns on sampling; {@code topK} and
+ * {@code topP} left unset then fall back to the values in {@code genai_config.json}.
  *
  * <h2>Describe an image</h2>
  * <pre>{@code
@@ -99,6 +104,7 @@ public class VisionLanguageModel extends AbstractGenerativeTask<VisionInput, Gen
 	protected GeneratorParams createParams() throws GenAIException {
 		GeneratorParams params = super.createParams();
 		params.setSearchOption("max_length", maxLength);
+		params.setSearchOption("do_sample", temperature > 0);
 		if (temperature > 0) {
 			params.setSearchOption("temperature", temperature);
 		}
@@ -233,12 +239,12 @@ public class VisionLanguageModel extends AbstractGenerativeTask<VisionInput, Gen
 			if (model == null) {
 				if (modelSource == null && modelId == null) {
 					throw new IllegalStateException(
-							"model is required — use model(ModelSources.phi3Vision()) "
+							"model is required — use model(...) with a preset from ModelSources "
 									+ "or provide modelId + chatTemplate");
 				}
 				if (chatTemplate == null) {
 					throw new IllegalStateException(
-							"chatTemplate is required — use model(ModelSources.phi3Vision()) "
+							"chatTemplate is required — use model(...) with a preset from ModelSources "
 									+ "or provide a chatTemplate alongside modelSource/modelId");
 				}
 				return load(modelSource, modelId, null, intraOpThreads, "vision model",

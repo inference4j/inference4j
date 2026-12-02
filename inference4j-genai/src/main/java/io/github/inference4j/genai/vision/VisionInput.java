@@ -20,14 +20,11 @@ import java.nio.file.Path;
 /**
  * Input for a vision-language model: an image and a text prompt.
  *
- * <p>Used by {@link VisionLanguageModel} to pair an image with a question
- * or instruction. You typically don't need to create this directly — use
- * the convenience methods {@code describe()} and {@code ask()} instead.
+ * <p>Passed to {@link VisionLanguageModel#generate} to pair an image with a
+ * question or instruction.
  *
  * @param imagePath path to an image file (PNG, JPEG, etc.)
  * @param prompt    the text prompt or question about the image
- * @see VisionLanguageModel#describe(Path)
- * @see VisionLanguageModel#ask(Path, String)
  */
 public record VisionInput(Path imagePath, String prompt) {
 }
