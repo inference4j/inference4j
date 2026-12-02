@@ -89,6 +89,12 @@ inference4j:
 | `inference4j.audio.speech-recognizer.model-id` | `String` | `inference4j/wav2vec2-base-960h` | Model ID |
 | `inference4j.audio.vad.enabled` | `boolean` | `false` | Enable Silero VAD |
 | `inference4j.audio.vad.model-id` | `String` | `inference4j/silero-vad` | Model ID |
+| `inference4j.audio.speech-synthesizer.enabled` | `boolean` | `false` | Enable the [speech synthesizer](#text-to-speech) (`SpeechSynthesizer`) and its `EnglishPhonemizer` |
+| `inference4j.audio.speech-synthesizer.model` | `String` | `kitten` | Wrapper that builds the bean: `kitten` (`KittenSynthesizer`) or `kokoro` (`KokoroSynthesizer`) |
+| `inference4j.audio.speech-synthesizer.model-id` | `String` | the model's default | Model ID. Unset, it is `inference4j/kitten-tts-2-nano-en` for `kitten` and `inference4j/kokoro-82m-v1.0` for `kokoro` |
+| `inference4j.audio.speech-synthesizer.voice` | `String` | the model's default | Default voice, by id or name (`eleanor` for Kitten, `af_heart` for Kokoro). An unknown voice fails when the bean is created |
+| `inference4j.audio.speech-synthesizer.speed` | `float` | `1.0` | Default speaking rate: above 1 is faster |
+| `inference4j.audio.speech-synthesizer.max-chunk-phonemes` | `int` | the model's limit | Most phonemes per model call, so streamed chunks arrive sooner. The models' limits are 350 (Kitten) and 510 (Kokoro) |
 | `inference4j.genai.text-generator.enabled` | `boolean` | `false` | Enable the onnxruntime-genai `TextGenerator` (requires `inference4j-genai`) |
 | `inference4j.genai.text-generator.model` | `String` | `phi-3-mini` | Preset: `phi-3-mini`, `phi-4-mini`, `deepseek-r1-1.5b`, `qwen3-0.6b` or `smollm3-3b` |
 | `inference4j.genai.text-generator.max-length` / `temperature` / `top-k` / `top-p` | number | builder defaults | Generation settings; unset keeps the builder's default |
@@ -178,6 +184,42 @@ public class PoseController {
 ```
 
 See [Pose detection](../use-cases/pose-detection.md).
+
+### Text-to-speech
+
+`inference4j.audio.speech-synthesizer.enabled=true` registers a `SpeechSynthesizer` built with `KittenSynthesizer`
+and Kitten TTS 2 nano (`inference4j/kitten-tts-2-nano-en`). Set `model: kokoro` for Kokoro 82M:
+
+```yaml
+inference4j:
+  audio:
+    speech-synthesizer:
+      enabled: true
+      model: kokoro                 # loads inference4j/kokoro-82m-v1.0
+      voice: af_bella
+      speed: 1.1
+```
+
+```java
+@RestController
+public class SpeechController {
+    private final SpeechSynthesizer tts;
+
+    public SpeechController(SpeechSynthesizer tts) {
+        this.tts = tts;
+    }
+
+    @PostMapping(value = "/speak", produces = "audio/wav")
+    public byte[] speak(@RequestBody String text) {
+        return AudioWriter.toBytes(tts.synthesize(text));
+    }
+}
+```
+
+The synthesizer gets its phonemizer from the context. The starter registers an `EnglishPhonemizer` bean
+(`inference4j/g2p-en-us`) when the synthesizer is enabled; define your own `Phonemizer` bean to replace it, for
+example an `EnglishPhonemizer` with a custom lexicon. The synthesizer does not close the phonemizer; the context
+does on shutdown. See [Text-to-speech](../use-cases/text-to-speech.md).
 
 ### Generative models
 

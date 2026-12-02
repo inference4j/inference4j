@@ -243,6 +243,8 @@ weights, 92 MB, Apache-2.0. 28 voices: 20 American (`af_*`, `am_*`, `Locale.US`)
 American pronunciations in a British voice. Line breaks start a new chunk, as in Kokoro's reference pipeline, and
 chunks are joined with no silence. The output is deterministic and about 3 dB louder than PyTorch Kokoro's.
 
+See [Text-to-Speech](../use-cases/text-to-speech.md) for voices, streaming and measured speed.
+
 ## Result types
 
 | Type | Fields | Used by |

@@ -86,6 +86,9 @@ All supported models are hosted under the [`inference4j`](https://huggingface.co
 | Speech-to-Text | `MoonshineRecognizer` | `inference4j/moonshine-streaming-medium-en` | ~260 MB | `SpeechRecognizer` |
 | Speech-to-Text | `Wav2Vec2Recognizer` | `inference4j/wav2vec2-base-960h` | ~370 MB | `SpeechRecognizer` |
 | Voice Activity Detection | `SileroVadDetector` | `inference4j/silero-vad` | ~2 MB | `VoiceActivityDetector` |
+| Text-to-Speech (English) | `KittenSynthesizer.nano()` | `inference4j/kitten-tts-2-nano-en` | ~17 MB | `SpeechSynthesizer` |
+| Text-to-Speech (English) | `KokoroSynthesizer` | `inference4j/kokoro-82m-v1.0` | ~92 MB | `SpeechSynthesizer` |
+| English phonemizer (for text-to-speech) | `EnglishPhonemizer` | `inference4j/g2p-en-us` | ~14 MB | `Phonemizer` |
 
 ## Generative AI
 
@@ -179,6 +182,8 @@ A comprehensive view of all supported models, organized by architecture:
 | Moonshine v2 (tiny, small, medium; English) | SentencePiece BPE | `MoonshineRecognizer` | Speech-to-text |
 | Wav2Vec2 | CTC | `Wav2Vec2Recognizer` | Speech-to-text |
 | Silero VAD | N/A | `SileroVadDetector` | Voice activity detection |
+| Kitten TTS 2 nano (English) | `EnglishPhonemizer` (misaki phonemes) | `KittenSynthesizer` | Text-to-speech |
+| Kokoro 82M v1.0 (English) | `EnglishPhonemizer` (misaki phonemes) | `KokoroSynthesizer` | Text-to-speech |
 
 ## Model compatibility
 

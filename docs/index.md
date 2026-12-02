@@ -138,6 +138,14 @@ try (var vad = SileroVadDetector.builder().build()) {
 }
 ```
 
+### Text-to-Speech
+
+```java
+try (var tts = KittenSynthesizer.builder().build()) {
+    AudioWriter.write(tts.synthesize("Marie Curie won two Nobel prizes."), Path.of("curie.wav"));
+}
+```
+
 ### Text Detection
 
 ```java
