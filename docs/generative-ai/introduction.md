@@ -76,7 +76,7 @@ The two engines are complementary, and each has a clear job:
 | Use case | Engine | Why |
 |----------|--------|-----|
 | Chat and instruction LLMs (Llama, Qwen, Phi, Gemma, DeepSeek, …) | **onnxruntime-genai** | Upstream keeps pace with new architectures; we wrap them instead of re-implementing each one |
-| Vision-language (Phi-3.5 Vision) | **onnxruntime-genai** | Image preprocessing runs natively |
+| Vision-language (Phi-3.5 Vision, Qwen3-VL) | **onnxruntime-genai** | Image preprocessing runs natively |
 | Speech-to-text with Whisper | **onnxruntime-genai** | Audio feature extraction runs natively |
 | Summarization, translation, grammar correction (Flan-T5, BART, MarianMT, CoEdIT) | **Native** | Encoder-decoder text models are not supported by onnxruntime-genai |
 | Small decoder models from a standard HuggingFace ONNX export (GPT-2, SmolLM2, TinyLlama) | **Native** | No genai export needed, and no extra native library |
@@ -204,6 +204,7 @@ In native generation, inference4j handles tokenization, sampling, and decoding i
 | DeepSeek-R1-Distill-Qwen-1.5B | `TextGenerator` | `inference4j/deepseek-r1-distill-qwen-1.5b` | 1.5B | ~1 GB |
 | Whisper Small | `WhisperSpeechModel` | `inference4j/whisper-small-genai` | — | ~500 MB |
 | Phi-3.5 Vision Instruct | `VisionLanguageModel` | `inference4j/phi-3.5-vision-instruct` | 4.2B | ~3.3 GB |
+| Qwen3-VL-2B Instruct | `VisionLanguageModel` | `inference4j/qwen3-vl-2b-instruct` | 2B | ~1.4 GB |
 
 All models are hosted on the
 [inference4j HuggingFace org](https://huggingface.co/inference4j)
@@ -219,4 +220,4 @@ and downloaded automatically on first use.
 - [Chat Templates](chat-templates.md) — how prompt formatting works across models
 - [Text Generation (onnxruntime-genai)](text-generation.md) — Phi-3, DeepSeek-R1 via onnxruntime-genai
 - [Whisper Speech-to-Text](whisper.md) — transcription and translation via onnxruntime-genai
-- [Phi-3.5 Vision](phi-vision.md) — image description and visual Q&A via onnxruntime-genai
+- [Vision-language](vision-language.md) — image description and visual Q&A with Phi-3.5 Vision or Qwen3-VL via onnxruntime-genai

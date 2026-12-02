@@ -15,75 +15,110 @@
  */
 package io.github.inference4j.genai.vision;
 
-import io.github.inference4j.genai.vision.VisionInput;
-import io.github.inference4j.genai.vision.VisionLanguageModel;
-import io.github.inference4j.generation.GenerationResult;
 import io.github.inference4j.genai.ModelSources;
+import io.github.inference4j.generation.GenerationResult;
+import io.github.inference4j.generation.GenerativeModel;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
 
+import javax.imageio.ImageIO;
+import java.awt.Graphics2D;
+import java.awt.image.BufferedImage;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.function.Supplier;
+import java.util.stream.Stream;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * Integration test that runs real image generation with Phi-3.5 Vision.
+ * Runs real image generation with every vision-language preset.
  *
- * <p>Requires the model to be downloaded locally. The model will be
- * auto-downloaded from HuggingFace on first run (requires network, ~3.3GB).
+ * <p>The models are downloaded from Hugging Face on first run (requires network: Phi-3.5 Vision ~3.3 GB,
+ * Qwen3-VL-2B ~1.4 GB).
  */
 class VisionLanguageModelModelTest {
 
     private static final Path TEST_IMAGE = Path.of("src/modelTest/resources/fixtures/cat.jpg");
 
-    @Test
-    void generateProducesNonEmptyOutput() {
-        try (var vision = VisionLanguageModel.builder()
-                .model(ModelSources.phi3Vision())
-                .build()) {
+    static Stream<Arguments> presets() {
+        return Stream.of(
+                Arguments.of("phi-3.5-vision", (Supplier<GenerativeModel>) ModelSources::phi3Vision),
+                Arguments.of("qwen3-vl-2b", (Supplier<GenerativeModel>) ModelSources::qwen3Vl2B));
+    }
 
-            GenerationResult result = vision.generate(
-                    new VisionInput(TEST_IMAGE, "Describe this image."));
+    @ParameterizedTest(name = "{0}")
+    @MethodSource("presets")
+    void generateProducesNonEmptyOutput(String name, Supplier<GenerativeModel> preset) {
+        try (var vision = VisionLanguageModel.builder().model(preset.get()).intraOpThreads(4).build()) {
 
-            assertThat(result).isNotNull();
-            assertThat(result.text()).isNotNull();
-            assertThat(result.text().isBlank()).as("Description should not be blank").isFalse();
-            assertThat(result.generatedTokens()).as("Should generate at least one token").isGreaterThan(0);
-            assertThat(result.duration()).as("Duration should not be null").isNotNull();
+            GenerationResult result = vision.generate(new VisionInput(TEST_IMAGE, "Describe this image."));
+
+            assertThat(result.text()).isNotBlank();
+            assertThat(result.generatedTokens()).isGreaterThan(0);
+            assertThat(result.duration()).isNotNull();
         }
     }
 
-    @Test
-    void generateWithCustomPromptProducesRelevantAnswer() {
-        try (var vision = VisionLanguageModel.builder()
-                .model(ModelSources.phi3Vision())
-                .build()) {
+    @ParameterizedTest(name = "{0}")
+    @MethodSource("presets")
+    void answerMentionsTheCat(String name, Supplier<GenerativeModel> preset) {
+        try (var vision = VisionLanguageModel.builder().model(preset.get()).intraOpThreads(4).build()) {
 
             GenerationResult result = vision.generate(
-                    new VisionInput(TEST_IMAGE, "What colors are prominent in this image?"));
+                    new VisionInput(TEST_IMAGE, "What animal is in this image? Answer in one word."));
 
-            assertThat(result).isNotNull();
-            assertThat(result.text().isBlank()).as("Answer should not be blank").isFalse();
-            assertThat(result.generatedTokens()).as("Should generate at least one token").isGreaterThan(0);
+            assertThat(result.text().toLowerCase()).contains("cat");
         }
     }
 
-    @Test
-    void generateWithStreamingCollectsAllTokens() {
-        try (var vision = VisionLanguageModel.builder()
-                .model(ModelSources.phi3Vision())
-                .build()) {
+    @ParameterizedTest(name = "{0}")
+    @MethodSource("presets")
+    void defaultDecodingIsGreedy(String name, Supplier<GenerativeModel> preset) {
+        try (var vision = VisionLanguageModel.builder().model(preset.get()).intraOpThreads(4).build()) {
+            VisionInput input = new VisionInput(TEST_IMAGE, "Describe this image.");
+
+            String first = vision.generate(input).text();
+            String second = vision.generate(input).text();
+
+            assertThat(second).isEqualTo(first);
+        }
+    }
+
+    @ParameterizedTest(name = "{0}")
+    @MethodSource("presets")
+    void generateWithStreamingCollectsAllTokens(String name, Supplier<GenerativeModel> preset) {
+        try (var vision = VisionLanguageModel.builder().model(preset.get()).intraOpThreads(4).build()) {
 
             List<String> streamedTokens = new ArrayList<>();
             GenerationResult result = vision.generate(
-                    new VisionInput(TEST_IMAGE, "Describe this image."),
-                    streamedTokens::add);
+                    new VisionInput(TEST_IMAGE, "Describe this image."), streamedTokens::add);
 
-            assertThat(streamedTokens).as("Should stream at least one token").isNotEmpty();
-            String streamed = String.join("", streamedTokens);
-            assertThat(result.text().contains(streamed) || streamed.contains(result.text()))
-                    .as("Streamed tokens should match final result").isTrue();
+            assertThat(streamedTokens).isNotEmpty();
+            assertThat(String.join("", streamedTokens).strip()).isEqualTo(result.text());
+        }
+    }
+
+    @Test
+    void qwenFitsAPhonePhotoInTheDefaultMaxLength(@TempDir Path dir) throws Exception {
+        BufferedImage photo = new BufferedImage(4000, 3000, BufferedImage.TYPE_INT_RGB);
+        Graphics2D graphics = photo.createGraphics();
+        graphics.drawImage(ImageIO.read(TEST_IMAGE.toFile()), 0, 0, 4000, 3000, null);
+        graphics.dispose();
+        Path image = dir.resolve("photo.jpg");
+        ImageIO.write(photo, "jpg", image.toFile());
+
+        try (var vision = VisionLanguageModel.builder().model(ModelSources.qwen3Vl2B()).intraOpThreads(4).build()) {
+
+            GenerationResult result = vision.generate(
+                    new VisionInput(image, "What animal is in this image? Answer in one word."));
+
+            assertThat(result.promptTokens()).isLessThan(1_400);
+            assertThat(result.text().toLowerCase()).contains("cat");
         }
     }
 }

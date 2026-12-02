@@ -101,6 +101,7 @@ Generative models use a separate module (`inference4j-genai`) and a different bu
 | Speech-to-Text / Translation | `WhisperSpeechModel` | `inference4j/whisper-tiny-genai` | ~225 MB | MIT |
 | Speech-to-Text / Translation | `WhisperSpeechModel` | `inference4j/whisper-small-genai` | ~1.1 GB | MIT |
 | Vision-Language | `VisionLanguageModel` | `inference4j/phi-3.5-vision-instruct` | ~3.3 GB | MIT |
+| Vision-Language | `VisionLanguageModel` | `inference4j/qwen3-vl-2b-instruct` | ~1.4 GB | Apache-2.0 |
 
 ## Model reference
 

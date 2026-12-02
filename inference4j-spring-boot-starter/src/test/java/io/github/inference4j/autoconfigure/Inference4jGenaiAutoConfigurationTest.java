@@ -117,6 +117,19 @@ class Inference4jGenaiAutoConfigurationTest {
 	}
 
 	@Test
+	void unknownVisionPresetListsQwenVision() {
+		runner.withPropertyValues(
+				"inference4j.genai.vision-language.enabled=true",
+				"inference4j.genai.vision-language.model=llava")
+			.run(ctx -> assertThatThrownBy(() -> ctx.getBean(VisionLanguageModel.class))
+				.rootCause()
+				.isInstanceOf(IllegalArgumentException.class)
+				.hasMessageContaining("llava")
+				.hasMessageContaining("phi-3.5-vision")
+				.hasMessageContaining("qwen3-vl-2b"));
+	}
+
+	@Test
 	void unknownWhisperTaskFailsWithTheSupportedTasks() {
 		runner.withPropertyValues(
 				"inference4j.genai.whisper.enabled=true",

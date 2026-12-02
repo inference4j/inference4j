@@ -1,6 +1,15 @@
-# Phi-3.5 Vision
+# Vision-Language Models
 
-Ask questions about images and get text answers using Microsoft's Phi-3.5 Vision model.
+Ask questions about images and get text answers with `VisionLanguageModel`.
+
+## Models
+
+| Preset | Model | Size | License | Notes |
+|--------|-------|------|---------|-------|
+| `ModelSources.phi3Vision()` | Phi-3.5 Vision Instruct (4.2B) | ~3.3 GB | MIT | Fixed image grid, so the image token count is bounded |
+| `ModelSources.qwen3Vl2B()` | Qwen3-VL-2B Instruct (2B) | ~1.4 GB | Apache-2.0 (training data not disclosed) | Smaller and faster; reads text in images well. Images are limited to ~1.3 megapixels, see [Image size](#image-size) |
+
+Both run on the same API; switching is a one-line change.
 
 See the [overview](introduction.md) for background on how autoregressive generation
 differs from single-pass inference.
@@ -16,6 +25,8 @@ try (var vision = VisionLanguageModel.builder()
     System.out.println(result.text());
 }
 ```
+
+Phi-3.5 Vision answers:
 
 ```
 The image shows a close-up of an orange tabby cat with a white collar.
@@ -80,11 +91,11 @@ try (var vision = VisionLanguageModel.builder()
 | `.model(GenerativeModel)` | `GenerativeModel` | — | Preconfigured model from `ModelSources` |
 | `.modelId(String)` | `String` | — | HuggingFace model ID (requires `.chatTemplate()`) |
 | `.modelSource(ModelSource)` | `ModelSource` | `HuggingFaceModelSource` | Model resolution strategy |
-| `.chatTemplate(ChatTemplate)` | `ChatTemplate` | — | Prompt formatting (must include `<\|image_1\|>` placeholder) |
+| `.chatTemplate(ChatTemplate)` | `ChatTemplate` | — | Prompt formatting (must include the model's image placeholder) |
 | `.maxLength(int)` | `int` | `4096` | Maximum total sequence length (input image tokens + output tokens) |
-| `.temperature(double)` | `double` | `0.0` | Sampling temperature (0 = greedy) |
-| `.topK(int)` | `int` | `0` (disabled) | Top-K sampling |
-| `.topP(double)` | `double` | `0.0` (disabled) | Nucleus sampling |
+| `.temperature(double)` | `double` | `0.0` | Sampling temperature (0 = greedy, whatever the model's `genai_config.json` says) |
+| `.topK(int)` | `int` | `0` (unset) | Top-K sampling; when sampling and unset, the value in `genai_config.json` applies |
+| `.topP(double)` | `double` | `0.0` (unset) | Nucleus sampling; when sampling and unset, the value in `genai_config.json` applies |
 | `.intraOpThreads(int)` | `int` | all cores | Threads per ONNX Runtime session. Applied as an overlay on the model's `genai_config.json`; the files on disk are not changed |
 
 ## Methods
@@ -94,18 +105,41 @@ try (var vision = VisionLanguageModel.builder()
 | `generate(VisionInput)` | Generate text from an image and prompt |
 | `generate(VisionInput, Consumer)` | Generate with token streaming |
 
+## Image size
+
+Image tokens count against `maxLength`, together with the prompt and the answer.
+
+- **Phi-3.5 Vision** cuts the image into a fixed grid of crops, so even a large photo stays well within the default
+  `maxLength` of 4096.
+- **Qwen3-VL** keeps the image's resolution: one token per 32×32 pixel block. The `inference4j/qwen3-vl-2b-instruct`
+  mirror resizes images to at most 1,310,720 pixels (about 1,280 tokens), so a phone photo fits and prefill takes
+  seconds on a CPU. Upstream allows 12.8 megapixels (about 12,500 tokens): a 12 MP photo then exceeds `maxLength`
+  4096, and with a higher limit the CPU prefill runs for minutes. To use a different limit, download the model to a
+  local directory, change `max_pixels` in `processor_config.json`, and load it with `.modelSource(...)` and
+  `.chatTemplate(...)`.
+
+Measured with Qwen3-VL-2B on an Apple M4 Pro, 4 threads:
+
+| Image | Image tokens | Prefill | Peak memory |
+|-------|--------------|---------|-------------|
+| 640×480 | 300 | 2.2 s | 3.1 GB |
+| 1280×960 | 1,200 | 13.5 s | 4.7 GB |
+| 4000×3000 (resized) | ~1,230 | 14.0 s | 4.7 GB |
+
+After prefill, Qwen3-VL-2B generates about 80 to 100 tokens per second on the same machine.
+
 ## How it works
 
-Phi-3.5 Vision is a **decoder-only** vision-language model. Unlike Whisper (encoder-decoder),
-it interleaves image tokens with text tokens in a single sequence:
+Both presets are **decoder-only** vision-language models. Unlike Whisper (encoder-decoder), they interleave image
+tokens with text tokens in a single sequence:
 
-1. The image goes through a CLIP ViT encoder to produce visual embeddings
-2. An MLP projector maps visual embeddings into the language model's token space
-3. The Phi-3 Mini decoder processes interleaved image + text tokens autoregressively
+1. A vision encoder turns the image into visual embeddings
+2. A projector maps them into the language model's token space
+3. The decoder processes interleaved image + text tokens autoregressively
 
 ```mermaid
 flowchart LR
-    A["Image file"] --> B["onnxruntime-genai<br>CLIP encoder → projector → Phi-3 decoder"]
+    A["Image file"] --> B["onnxruntime-genai<br>vision encoder → projector → decoder"]
     C["Text prompt"] --> B
     B --> D["GenerationResult"]
 ```
@@ -127,12 +161,14 @@ try (var vision = VisionLanguageModel.builder()
 }
 ```
 
-The chat template must include `<|image_1|>` where the image embeddings should be
-inserted. The `MultiModalProcessor` handles the substitution internally.
+The chat template must include the model's image placeholder where the image embeddings should be inserted: Phi-3
+Vision uses `<|image_1|>`, Qwen-VL models use `<|vision_start|><|image_pad|><|vision_end|>`. The
+`MultiModalProcessor` handles the substitution internally.
 
 ## Tips
 
-- `temperature(0.0)` (default) gives deterministic, greedy decoding — best for factual descriptions.
+- `temperature(0.0)` (default) gives deterministic, greedy decoding — best for factual descriptions. This holds even
+  for models whose `genai_config.json` turns sampling on, such as Qwen3-VL.
 - Use higher `maxLength` for detailed descriptions and lower values for short answers.
-- The model downloads ~3.3 GB on first use (INT4 quantized).
+- The models download on first use: ~3.3 GB for Phi-3.5 Vision, ~1.4 GB for Qwen3-VL-2B (both INT4 quantized).
 - Reuse `VisionLanguageModel` instances — each one holds three ONNX models in memory (vision encoder, embedding projector, text decoder).

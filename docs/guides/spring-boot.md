@@ -93,7 +93,7 @@ inference4j:
 | `inference4j.genai.text-generator.model` | `String` | `phi-3-mini` | Preset: `phi-3-mini`, `phi-4-mini`, `deepseek-r1-1.5b`, `qwen3-0.6b` or `smollm3-3b` |
 | `inference4j.genai.text-generator.max-length` / `temperature` / `top-k` / `top-p` | number | builder defaults | Generation settings; unset keeps the builder's default |
 | `inference4j.genai.vision-language.enabled` | `boolean` | `false` | Enable `VisionLanguageModel` (requires `inference4j-genai`) |
-| `inference4j.genai.vision-language.model` | `String` | `phi-3.5-vision` | Preset: `phi-3.5-vision` |
+| `inference4j.genai.vision-language.model` | `String` | `phi-3.5-vision` | Preset: `phi-3.5-vision`, `qwen3-vl-2b` |
 | `inference4j.genai.vision-language.max-length` / `temperature` / `top-k` / `top-p` | number | builder defaults | Generation settings |
 | `inference4j.genai.whisper.enabled` | `boolean` | `false` | Enable `WhisperSpeechModel`; it also becomes the `SpeechRecognizer` bean (requires `inference4j-genai`) |
 | `inference4j.genai.whisper.model-id` | `String` | `inference4j/whisper-small-genai` | Model ID (`inference4j/whisper-tiny-genai` for the small, fast one) |

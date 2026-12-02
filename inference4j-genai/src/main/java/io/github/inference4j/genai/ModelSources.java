@@ -125,6 +125,39 @@ public final class ModelSources {
     }
 
     /**
+     * Qwen3-VL-2B Instruct (INT4, ~1.4 GB).
+     *
+     * <p>2B-parameter multimodal model from Alibaba (Apache-2.0) that accepts an image and a text
+     * prompt and generates text output: image description, visual Q&amp;A and reading text in images.
+     * Quantized to INT4 for CPU inference. Hosted at {@code inference4j/qwen3-vl-2b-instruct}.
+     *
+     * <p>Images are resized to at most 1,310,720 pixels (about 1,280 image tokens), so a phone photo
+     * fits the default {@code maxLength} and prefill stays in seconds on a CPU. The upstream limit is
+     * 12.8 megapixels; to use it, load the model from a local directory with your own
+     * {@code processor_config.json}.
+     *
+     * @return a preconfigured generative model for Qwen3-VL-2B
+     */
+    public static GenerativeModel qwen3Vl2B() {
+        return new GenerativeModel(
+                preconfigured("inference4j/qwen3-vl-2b-instruct", List.of(
+                        "genai_config.json",
+                        "processor_config.json",
+                        "text.onnx",
+                        "text.onnx.data",
+                        "embedding.onnx",
+                        "embedding.onnx.data",
+                        "vision.onnx",
+                        "vision.onnx.data",
+                        "tokenizer.json",
+                        "tokenizer_config.json",
+                        "chat_template.jinja"
+                )),
+                PresetChatTemplates.qwen3Vl()
+        );
+    }
+
+    /**
      * Qwen3-0.6B (INT4, ~0.4 GB).
      *
      * <p>Small multilingual model from Alibaba (Apache-2.0), quantized to INT4 for CPU inference.

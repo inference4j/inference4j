@@ -329,7 +329,7 @@ We believe the Java AI ecosystem is stronger when tools do one thing well. infer
 | Capability | Models | API |
 |---|---|---|
 | Text Generation | Phi-3 Mini, Phi-4 Mini, DeepSeek-R1 Distill, Qwen3, SmolLM3 | `TextGenerator` |
-| Vision-Language | Phi-3.5 Vision | `VisionLanguageModel` |
+| Vision-Language | Phi-3.5 Vision, Qwen3-VL | `VisionLanguageModel` |
 | Speech-to-Text | Whisper (tiny, small) | `WhisperSpeechModel` |
 
 See the [full model list](https://inference4j.github.io/inference4j/reference/supported-models/) for model IDs and sizes.

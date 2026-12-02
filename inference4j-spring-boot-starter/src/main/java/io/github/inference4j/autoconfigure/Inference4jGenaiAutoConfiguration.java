@@ -56,7 +56,8 @@ public class Inference4jGenaiAutoConfiguration {
 			"smollm3-3b", ModelSources::smolLM3_3B);
 
 	private static final Map<String, Supplier<GenerativeModel>> VISION_MODELS = Map.of(
-			"phi-3.5-vision", ModelSources::phi3Vision);
+			"phi-3.5-vision", ModelSources::phi3Vision,
+			"qwen3-vl-2b", ModelSources::qwen3Vl2B);
 
 	@Bean
 	@Lazy

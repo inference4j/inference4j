@@ -259,7 +259,7 @@ New LLM, vision-language and speech architectures come through `inference4j-gena
 re-implemented on the native engine. The native engine stays for encoder-decoder models (T5, BART, MarianMT)
 and plain HuggingFace exports.
 
-- [ ] **Qwen vision-language** — a second `VisionLanguageModel` backed by a Qwen VL export ([#88](https://github.com/inference4j/inference4j/issues/88))
+- [x] **Qwen vision-language** — a second `VisionLanguageModel` backed by a Qwen VL export ([#88](https://github.com/inference4j/inference4j/issues/88))
 - [ ] **Audio-in chat** — LFM2 / Phi-4-multimodal through `inference4j-genai` ([#89](https://github.com/inference4j/inference4j/issues/89))
 - [ ] **License-restricted LLMs** — Llama-3.2 and Gemma-3 through a user-supplied source ([#110](https://github.com/inference4j/inference4j/issues/110))
 
