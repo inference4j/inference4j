@@ -81,7 +81,7 @@ nav:
       - Text Generation: generative-ai/native-text-generation.md
     - onnxruntime-genai:
       - Text Generation: generative-ai/text-generation.md
-      - Phi-3.5 Vision: generative-ai/phi-vision.md
+      - Vision-Language: generative-ai/vision-language.md
       - Whisper Speech-to-Text: generative-ai/whisper.md
   - Guides:
     - Tokenizers: guides/tokenizers.md

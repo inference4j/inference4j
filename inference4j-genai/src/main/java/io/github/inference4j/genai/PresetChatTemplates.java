@@ -120,6 +120,26 @@ final class PresetChatTemplates {
     }
 
     /**
+     * Qwen3-VL: ChatML turns, with the image placeholder {@code <|vision_start|><|image_pad|><|vision_end|>} at the
+     * start of the first user message. onnxruntime-genai expands {@code <|image_pad|>} to the image's tokens.
+     */
+    static ChatTemplate qwen3Vl() {
+        return of(messages -> {
+            StringBuilder prompt = new StringBuilder();
+            boolean image = false;
+            for (ChatMessage message : messages) {
+                prompt.append("<|im_start|>").append(role(message)).append("\n");
+                if (!image && message.role() == Role.USER) {
+                    prompt.append("<|vision_start|><|image_pad|><|vision_end|>");
+                    image = true;
+                }
+                prompt.append(message.content()).append("<|im_end|>\n");
+            }
+            return prompt.append("<|im_start|>assistant\n").toString();
+        });
+    }
+
+    /**
      * SmolLM3 in non-thinking mode ({@code /no_think}). The system messages become the custom instructions of
      * SmolLM3's metadata block; like the original template, that block has no {@code <|im_end|>}.
      */

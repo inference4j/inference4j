@@ -39,6 +39,9 @@ class PresetChatTemplatesTest {
                 .isEqualTo("<|user|>\nHi<|end|>\n<|assistant|>\n");
         assertThat(ModelSources.phi3Vision().chatTemplate().format("Hi"))
                 .isEqualTo("<|user|>\n<|image_1|>\nHi\n<|end|>\n<|assistant|>\n");
+        assertThat(ModelSources.qwen3Vl2B().chatTemplate().format("Hi"))
+                .isEqualTo("<|im_start|>user\n<|vision_start|><|image_pad|><|vision_end|>Hi<|im_end|>\n"
+                        + "<|im_start|>assistant\n");
         assertThat(ModelSources.phi4Mini().chatTemplate().format("Hi"))
                 .isEqualTo("<|user|>Hi<|end|><|assistant|>");
         assertThat(ModelSources.deepSeekR1_1_5B().chatTemplate().format("Hi"))
@@ -67,6 +70,15 @@ class PresetChatTemplatesTest {
         assertThat(ModelSources.phi3Vision().chatTemplate().format(CONVERSATION)).isEqualTo(
                 "<|system|>\nBe brief.\n<|end|>\n<|user|>\n<|image_1|>\nHi\n<|end|>\n"
                         + "<|assistant|>\nHello.\n<|end|>\n<|user|>\nBye\n<|end|>\n<|assistant|>\n");
+    }
+
+    @Test
+    void qwenVisionPutsTheImageInTheFirstUserMessageOnly() {
+        assertThat(ModelSources.qwen3Vl2B().chatTemplate().format(CONVERSATION)).isEqualTo(
+                "<|im_start|>system\nBe brief.<|im_end|>\n"
+                        + "<|im_start|>user\n<|vision_start|><|image_pad|><|vision_end|>Hi<|im_end|>\n"
+                        + "<|im_start|>assistant\nHello.<|im_end|>\n<|im_start|>user\nBye<|im_end|>\n"
+                        + "<|im_start|>assistant\n");
     }
 
     @Test
