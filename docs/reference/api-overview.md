@@ -20,6 +20,7 @@
 | `io.github.inference4j.audio` | `MoonshineRecognizer`, `TranscriptionStream`, `TranscriptListener`, `TranscriptLine`, `Wav2Vec2Recognizer`, `PunctuatedSpeechRecognizer`, `SegmentedSpeechRecognizer`, `SileroVadDetector` |
 | `io.github.inference4j.nlp` | `DistilBertTextClassifier`, `DebertaZeroShotClassifier`, `ZeroShotTextClassifier`, `DebertaPromptInjectionDetector`, `PromptInjectionDetector`, `InjectionCheck`, `SentenceTransformerEmbedder`, `MiniLMSearchReranker`, `BertNerRecognizer`, `GlinerEntityRecognizer`, `OnnxTextGenerator`, `FlanT5TextGenerator`, `BartSummarizer`, `MarianTranslator`, `CoeditGrammarCorrector`, `ChunkedTranslator`, `ChunkedGrammarCorrector`, `MapReduceSummarizer`, `ChunkedSummarizer`, `T5SqlGenerator`, `PunctCapSegModel`, `NamedEntityRecognizer`, `ZeroShotEntityRecognizer`, `NamedEntity`, `TextGenerator`, `Summarizer`, `Translator`, `GrammarCorrector`, `SqlGenerator`, `Language`, `PoolingStrategy`, `QueryDocumentPair` |
 | `io.github.inference4j.multimodal` | `ClipClassifier`, `ClipImageEncoder`, `ClipTextEncoder` |
+| `io.github.inference4j.phonemizer` | `Phonemizer`, `EnglishPhonemizer`, `PosTagger`, `HeuristicPosTagger`, `PhonemizedText`, `PhonemizedToken`, `PhonemeSource` |
 | `io.github.inference4j.generation` | `GenerativeTask`, `GenerationEngine`, `GenerationResult`, `GenerativeSession`, `EncoderDecoderSession`, `ChatTemplate`, `ChatMessage`, `GenerativeModel`, `TokenStreamer` |
 | `io.github.inference4j.sampling` | `LogitsProcessor`, `LogitsSampler`, `CategoricalSampler`, `GreedySampler` |
 
@@ -146,6 +147,41 @@ provides hooks for subclasses: `prepareGenerator()`, `createStream()`, `parseOut
 and `createParams()` (for model-specific generation options like temperature and max length).
 See [Generative AI](../generative-ai/introduction.md) for details.
 
+## Phonemizer
+
+`Phonemizer` turns text into phonemes, the input of speech synthesis models. `EnglishPhonemizer` writes US English in
+misaki's phoneme alphabet, which Kokoro and Kitten TTS 2 were trained on, without espeak-ng:
+
+```java
+try (EnglishPhonemizer phonemizer = EnglishPhonemizer.builder().build()) {
+    phonemizer.phonemize("The meeting is at 3:45pm.");
+    // ðə mˈiTɪŋ ɪz æt θɹˈi fˌɔɹTifˈIv pˌiˈɛm.
+}
+```
+
+1. **Text normalization**: numbers, dates, times, money, units and abbreviations become words ("$12.50" as "twelve
+   dollars and fifty cents").
+2. **Lexicon rules**, ported from [misaki](https://github.com/hexgrad/misaki): the gold, then silver lexicon;
+   homograph readings by part of speech; special cases such as "a", "the", "to" and "used to"; the `-s`, `-ed` and
+   `-ing` rules for inflected forms; acronyms read letter by letter.
+3. **Fallback** for words the lexicons lack: CMUdict, then a small neural G2P model (a 3 MB character-level BART).
+
+Files come from [inference4j/g2p-en-us](https://huggingface.co/inference4j/g2p-en-us).
+
+| Builder option | Default | Description |
+|----------------|---------|-------------|
+| `lexicon(Map<String, String>)` | none | Pronunciations that take precedence over the lexicons |
+| `posTagger(PosTagger)` | `HeuristicPosTagger` (context rules) | Chooses homograph readings ("to record", "a record"); `PosTagger.none()` keeps the default reading. Build `new HeuristicPosTagger(phonemizer.homographs())` to combine the rules with your own tagger |
+| `neuralFallback(boolean)` | `true` | `false` skips the ONNX files; words outside the lexicons and CMUdict are left out |
+| `normalizeText(boolean)` | `true` | `false` for text already in spoken form |
+
+`phonemizeDetailed(String)` returns a `PhonemizedText` with the normalized text and, for each token, its tag,
+phonemes and `PhonemeSource` (`LEXICON`, `CMUDICT`, `NEURAL` or `PUNCTUATION`). `unspoken()` lists the tokens
+nothing could say.
+
+On the 720 Harvard sentences, the output matches the reference front end (Kitten TTS 2 with misaki and spaCy) on
+718 sentences; the two differences are homographs.
+
 ## Result types
 
 | Type | Fields | Used by |
@@ -171,6 +207,8 @@ See [Generative AI](../generative-ai/introduction.md) for details.
 | `GenerationResult` | `text()`, `promptTokens()`, `generatedTokens()`, `duration()` | `OnnxTextGenerator`, `FlanT5TextGenerator`, `BartSummarizer`, `MarianTranslator`, `CoeditGrammarCorrector`, `ChunkedTranslator`, `ChunkedGrammarCorrector`, `MapReduceSummarizer`, `ChunkedSummarizer`, `TextGenerator`, `VisionLanguageModel` |
 | `QueryDocumentPair` | `query()`, `document()` | `MiniLMSearchReranker`, `SearchReranker` |
 | `VisionInput` | `imagePath()`, `prompt()` | `VisionLanguageModel` |
+| `PhonemizedText` | `text()`, `phonemes()`, `tokens()`, `unspoken()` | `EnglishPhonemizer` |
+| `PhonemizedToken` | `text()`, `tag()`, `whitespace()`, `phonemes()`, `source()` | Embedded in `PhonemizedText` |
 
 ## Builder pattern
 
@@ -240,6 +278,8 @@ bean. The split mirrors Hibernate's `SessionFactory` and `Session`:
     - **`MoonshineRecognizer` runs calls in parallel**, `transcribe` and every `TranscriptionStream` included. Each
       call or open line keeps its own caches, so memory grows with the calls in progress. `TranscriptListener`
       callbacks run on the stream's thread with no lock held, so a slow listener delays only its own stream.
+    - **`EnglishPhonemizer` runs calls in parallel.** Only its neural fallback, which fires on rare words, runs one
+      word at a time; it remembers the words it has spelled.
     - **Per-stream helpers are not thread-safe.** That covers `TranscriptionStream`, `TokenStream`,
       `NativeTensors`, and the low-level `OnnxGenerativeSession` and `EncoderDecoderSession`. Use each from one
       thread.
@@ -265,3 +305,5 @@ bean. The split mirrors Hibernate's `SessionFactory` and `Session`:
 | `Postprocessor<I, O>` | `O process(I input)` | Output transformation |
 | `OutputOperator` | `float[] apply(float[] values)` | Activation function (softmax, sigmoid, identity) |
 | `ChatTemplate` | `String format(String userMessage)`, `String format(List<ChatMessage> messages)` (default: unsupported) | Prompt formatting for generative models |
+| `Phonemizer` | `String phonemize(String text)` | Text to phonemes |
+| `PosTagger` | `List<String> tag(List<String> tokens)` | Part-of-speech tags for homographs; `PosTagger.none()` tags nothing |

@@ -37,6 +37,33 @@ SOFTWARE.
 
 ------------------------------------------------------------------------------
 
+This product includes software ported from misaki
+(https://github.com/hexgrad/misaki, version 0.9.4): the English lexicon rules in
+inference4j-core's io.github.inference4j.phonemizer.MisakiLexicon and
+io.github.inference4j.phonemizer.MisakiG2P, ported from misaki/en.py.
+misaki is by hexgrad and is distributed under the Apache License, Version 2.0
+(see LICENSE).
+
+The pronunciation lexicons EnglishPhonemizer reads at runtime are not bundled;
+they are downloaded from https://huggingface.co/inference4j/g2p-en-us, whose
+model card lists their sources: misaki's us_gold.json and us_silver.json
+(Apache-2.0), and the CMU Pronouncing Dictionary in misaki's alphabet as
+published by KittenML (CMUdict: Copyright (C) 1993-2015 Carnegie Mellon
+University, BSD-style license).
+
+------------------------------------------------------------------------------
+
+This product includes software ported from KittenTTS
+(https://github.com/KittenML/KittenTTS, commit dfe8686): the text normalizer in
+inference4j-core's io.github.inference4j.phonemizer.EnglishTextNormalizer, ported
+from kittenml/kittentts2_tiny/frontend/tts_norm.py, and the dictionary and
+neural fallback in io.github.inference4j.phonemizer.WordFallback, ported from
+kittenml/kittentts2_tiny/frontend/english.py.
+KittenTTS is by KittenML and is distributed under the Apache License, Version
+2.0 (see LICENSE).
+
+------------------------------------------------------------------------------
+
 This product bundles Alpine.js 3.17.5 (https://github.com/alpinejs/alpine) and
 Chartist 1.5.0 (https://github.com/chartist-js/chartist) in inference4j-core's
 dashboard resources (io/github/inference4j/dashboard/static/vendor). Both are
