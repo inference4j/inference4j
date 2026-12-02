@@ -125,16 +125,18 @@ public class YoloV8Detector
     private final float defaultConfidenceThreshold;
     private final float defaultIouThreshold;
     private final int maxDetections;
+    private final boolean classAgnosticNms;
 
     private YoloV8Detector(InferenceSession session, Labels labels, String inputName,
                            int inputSize, float defaultConfidenceThreshold, float defaultIouThreshold,
-                           int maxDetections) {
+                           int maxDetections, boolean classAgnosticNms) {
         super(session,
                 createPreprocessor(inputName, inputSize),
                 ctx -> decodeDetections(ctx.outputs(), labels,
-                        defaultConfidenceThreshold, defaultIouThreshold, maxDetections,
+                        defaultConfidenceThreshold, defaultIouThreshold, maxDetections, classAgnosticNms,
                         inputSize, ctx.input().getWidth(), ctx.input().getHeight()));
         this.maxDetections = maxDetections;
+        this.classAgnosticNms = classAgnosticNms;
         this.labels = labels;
         this.inputName = inputName;
         this.inputSize = inputSize;
@@ -155,7 +157,7 @@ public class YoloV8Detector
     public List<Detection> detect(BufferedImage image, float confidenceThreshold, float iouThreshold) {
         PreprocessResult result = preprocessor.process(image);
         Map<String, Tensor> outputs = session.run(result.tensors());
-        return decodeDetections(outputs, labels, confidenceThreshold, iouThreshold, maxDetections,
+        return decodeDetections(outputs, labels, confidenceThreshold, iouThreshold, maxDetections, classAgnosticNms,
                 inputSize, image.getWidth(), image.getHeight());
     }
 
@@ -197,7 +199,7 @@ public class YoloV8Detector
     private static List<Detection> decodeDetections(Map<String, Tensor> outputs,
                                                      Labels labels,
                                                      float confThreshold, float iouThreshold,
-                                                     int maxDetections, int inputSize,
+                                                     int maxDetections, boolean classAgnosticNms, int inputSize,
                                                      int origWidth, int origHeight) {
         Tensor outputTensor = outputs.values().iterator().next();
 
@@ -207,7 +209,7 @@ public class YoloV8Detector
         float padY = letterbox.padY();
 
         return postProcess(outputTensor.toFloats(), outputTensor.shape(),
-                labels, confThreshold, iouThreshold, maxDetections,
+                labels, confThreshold, iouThreshold, maxDetections, classAgnosticNms,
                 scale, padX, padY, origWidth, origHeight);
     }
 
@@ -216,14 +218,14 @@ public class YoloV8Detector
                                        float confThreshold, float iouThreshold,
                                        float scale, float padX, float padY,
                                        int origWidth, int origHeight) {
-        return postProcess(rawOutput, outputShape, labels, confThreshold, iouThreshold, Integer.MAX_VALUE,
+        return postProcess(rawOutput, outputShape, labels, confThreshold, iouThreshold, Integer.MAX_VALUE, false,
                 scale, padX, padY, origWidth, origHeight);
     }
 
     static List<Detection> postProcess(float[] rawOutput, long[] outputShape,
                                        Labels labels,
                                        float confThreshold, float iouThreshold, int maxDetections,
-                                       float scale, float padX, float padY,
+                                       boolean classAgnosticNms, float scale, float padX, float padY,
                                        int origWidth, int origHeight) {
         int numOutputs = (int) outputShape[1];
         int numCandidates = (int) outputShape[2];
@@ -253,8 +255,8 @@ public class YoloV8Detector
                     labels.get(bestClass), bestClass, bestScore));
         }
 
-        // Class-agnostic, as before: one box per object whatever its class
-        return DetectionOps.nms(candidates, iouThreshold, false, maxDetections);
+        // Per class by default, as Ultralytics does: a box only suppresses boxes of its own class
+        return DetectionOps.nms(candidates, iouThreshold, !classAgnosticNms, maxDetections);
     }
 
     // --- Utilities ---
@@ -266,6 +268,7 @@ public class YoloV8Detector
         private int maxDetections = DetectorModels.DEFAULT_MAX_DETECTIONS;
         private float confidenceThreshold = 0.25f;
         private float iouThreshold = 0.45f;
+        private boolean classAgnosticNms;
 
         public Builder() {
             super(DEFAULT_MODEL_ID);
@@ -283,6 +286,16 @@ public class YoloV8Detector
         /** The most detections returned per image, the most confident first. Defaults to 300. */
         public Builder maxDetections(int maxDetections) {
             this.maxDetections = DetectorModels.maxDetections(maxDetections);
+            return this;
+        }
+
+        /**
+         * Whether non-maximum suppression ignores classes, so that a box suppresses overlapping boxes of any class
+         * (one box per object). Defaults to {@code false}: a box only suppresses boxes of its own class, as
+         * Ultralytics does, which keeps, for example, a person and a bicycle detected at the same place.
+         */
+        public Builder classAgnosticNms(boolean classAgnosticNms) {
+            this.classAgnosticNms = classAgnosticNms;
             return this;
         }
 
@@ -323,7 +336,7 @@ public class YoloV8Detector
                 int size = DetectorModels.inputSize(inputSize, DetectorModels.fixedSize(session.inputShape(input)), id);
                 Labels resolved = DetectorModels.labels(labels, files.directory(), preset);
                 return new YoloV8Detector(session, resolved, input, size, confidenceThreshold, iouThreshold,
-                        maxDetections);
+                        maxDetections, classAgnosticNms);
             });
         }
     }

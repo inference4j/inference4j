@@ -14,31 +14,41 @@ try (ObjectDetector detector = DetrDetector.builder().build()) {      // D-FINE 
 
 ## Choose a model
 
-| Preset | Model | Weights license | COCO AP (authors) | ONNX size | CPU latency* |
-|--------|-------|-----------------|-------------------|-----------|--------------|
-| `DetrDetector.dfineNano()` | D-FINE nano | **Apache-2.0** | 42.8 | 15 MB | 29 ms |
-| `DetrDetector.dfineSmall()` (default) | D-FINE small | **Apache-2.0** | 48.5 | 41 MB | 54 ms |
-| `DetrDetector.dfineMedium()` | D-FINE medium | **Apache-2.0** | 52.3 | 79 MB | — |
-| `DetrDetector.dfineLarge()` | D-FINE large | **Apache-2.0** | 54.0 | 125 MB | — |
-| `DetrDetector.rtDetrV2()` | RT-DETRv2 ResNet-18 | **Apache-2.0** | 48.1 | 81 MB | 108 ms |
-| `YoloXDetector.nano()` | YOLOX-Nano (416 × 416) | **Apache-2.0** | 25.8 | 3.5 MB | — |
-| `YoloXDetector.tiny()` | YOLOX-Tiny (416 × 416) | **Apache-2.0** | 32.8 | 19 MB | — |
-| `YoloXDetector.s()` | YOLOX-S | **Apache-2.0** | 40.5 | 34 MB | — |
-| `PicoDetDetector.s()` | PP-PicoDet S (416 × 416) | **Apache-2.0** | 32.5 | 4.6 MB | — |
-| `PicoDetDetector.m()` | PP-PicoDet M (416 × 416) | **Apache-2.0** | 37.5 | 13 MB | — |
-| `Yolo26Detector.builder()` | YOLO26n | AGPL-3.0 | 40.9 | 10 MB | 17 ms |
-| `YoloV8Detector.builder()` | YOLOv8n (also loads YOLO11 exports) | AGPL-3.0 | — | 13 MB | — |
+| Preset | Model | Input | Weights license | COCO AP (authors) | COCO AP (measured on subset)† | ONNX size | CPU latency, median / p95* |
+|--------|-------|-------|-----------------|-------------------|-------------------------------|-----------|----------------------------|
+| `DetrDetector.dfineNano()` | D-FINE nano | 640 | **Apache-2.0** | 42.8 | 45.6 | 15 MB | 26 / 28 ms |
+| `DetrDetector.dfineSmall()` (default) | D-FINE small | 640 | **Apache-2.0** | 48.5 | 51.4 | 41 MB | 50 / 52 ms |
+| `DetrDetector.dfineMedium()` | D-FINE medium | 640 | **Apache-2.0** | 52.3 | 54.4 | 79 MB | 102 / 104 ms |
+| `DetrDetector.dfineLarge()` | D-FINE large | 640 | **Apache-2.0** | 54.0 | 57.3 | 125 MB | 165 / 175 ms |
+| `DetrDetector.rtDetrV2()` | RT-DETRv2 ResNet-18 | 640 | **Apache-2.0** | 48.1 | 50.6 | 81 MB | 106 / 130 ms |
+| `YoloXDetector.nano()` | YOLOX-Nano | 416 | **Apache-2.0** | 25.8 | 26.8 | 3.5 MB | 10 / 11 ms |
+| `YoloXDetector.tiny()` | YOLOX-Tiny | 416 | **Apache-2.0** | 32.8 | 33.7 | 19 MB | 15 / 17 ms |
+| `YoloXDetector.s()` | YOLOX-S | 640 | **Apache-2.0** | 40.5 | 41.9 | 34 MB | 40 / 43 ms |
+| `PicoDetDetector.s()` | PP-PicoDet S | 416 | **Apache-2.0** | 32.5 | 36.1 | 4.6 MB | 15 / 16 ms |
+| `PicoDetDetector.m()` | PP-PicoDet M | 416 | **Apache-2.0** | 37.5 | 41.1 | 13 MB | 22 / 23 ms |
+| `Yolo26Detector.builder()` | YOLO26n | 640 | AGPL-3.0 | 40.9 | 43.5 | 10 MB | 15 / 17 ms |
+| `YoloV8Detector.builder()` | YOLOv8n (also loads YOLO11 exports) | 640 | AGPL-3.0 | 37.3 | 39.0 | 13 MB | 20 / 24 ms |
 
-\*Median per image at 640 × 640 on a laptop CPU with four ONNX Runtime threads, measured with inference4j. AP figures
-come from the [D-FINE](https://github.com/Peterande/D-FINE), [RT-DETRv2](https://github.com/lyuwenyu/RT-DETR),
-[YOLOX](https://github.com/Megvii-BaseDetection/YOLOX), [PP-PicoDet](https://github.com/PaddlePaddle/PaddleDetection/tree/release/2.8/configs/picodet) and [YOLO26](https://docs.ultralytics.com/models/yolo26/) authors (COCO val2017); inference4j has not
-re-measured them. Latency for D-FINE medium and large, YOLOX and PP-PicoDet is not measured yet.
+\*Per image, measured with inference4j on an Apple M4 Pro CPU with four ONNX Runtime threads, one model at a time:
+median and 95th percentile of 100 runs over ten COCO images, preprocessing and decoding included, image decoding
+excluded. Input is the side of the square model input in pixels.
+
+†AP@[.5:.95] measured with inference4j on the first 500 images of COCO val2017 (score threshold 0.025, at most 100
+detections per image). Each matches the model's reference Python pipeline on the same images within 0.2 AP; the
+figures check that inference4j reproduces each model faithfully and are not comparable with the authors' full-set
+figures. "Authors" figures come from the [D-FINE](https://github.com/Peterande/D-FINE),
+[RT-DETRv2](https://github.com/lyuwenyu/RT-DETR), [YOLOX](https://github.com/Megvii-BaseDetection/YOLOX),
+[PP-PicoDet](https://github.com/PaddlePaddle/PaddleDetection/tree/release/2.8/configs/picodet),
+[YOLO26](https://docs.ultralytics.com/models/yolo26/) and [YOLOv8](https://docs.ultralytics.com/models/yolov8/)
+authors (full COCO val2017). Scripts and raw results:
+[inference4j-benchmark](https://github.com/inference4j/inference4j-benchmark).
 
 - **Start with D-FINE small**: a good balance of accuracy and speed, and Apache-2.0.
 - **D-FINE medium or large** when accuracy matters more than speed.
 - **D-FINE nano** when speed or size matters most.
 - **YOLOX-Nano or PP-PicoDet S** for the smallest downloads (3.5 MB and 4.6 MB) and small CPUs, at lower accuracy.
-- **YOLO26n** is the fastest, but its weights are AGPL-3.0; see [Licenses](#licenses).
+- **YOLOX-Nano** is the fastest (10 ms) at the lowest accuracy; **YOLO26n** is fast with better accuracy, but its
+  weights are AGPL-3.0; see [Licenses](#licenses).
 
 ## Full example
 
@@ -146,6 +156,9 @@ scores within 1e-3, boxes within 1 pixel.
 ### YOLOv8 / YOLO11 (AGPL-3.0 weights)
 
 NMS-based detection. The `YoloV8Detector` is compatible with both YOLOv8 and YOLO11 models (same output layout).
+The image is letterboxed (aspect ratio kept, gray padding), and non-maximum suppression runs per class, as in
+Ultralytics: a person and a bicycle at the same place are both kept. `.classAgnosticNms(true)` keeps one box per
+object instead.
 
 ```java
 try (var detector = YoloV8Detector.builder().build()) {
@@ -156,6 +169,8 @@ try (var detector = YoloV8Detector.builder().build()) {
 ### YOLO26 (AGPL-3.0 weights)
 
 NMS-free detection. The architecture outputs 300 deduplicated proposals directly — no post-processing NMS needed.
+The image is letterboxed as for YOLOv8, and the best (proposal, class) pairs are kept, so one proposal can yield more
+than one class, as in Ultralytics.
 
 ```java
 try (var detector = Yolo26Detector.builder().build()) {
@@ -201,7 +216,7 @@ Defaults and extra options per detector:
 | `YoloXDetector` | `inference4j/yolox-nano`; presets `nano()`, `tiny()`, `s()` | `0.3` | `.iouThreshold(float)`: NMS IoU threshold, `0.45` |
 | `PicoDetDetector` | `inference4j/picodet-s`; presets `s()`, `m()` | `0.5` | `.iouThreshold(float)`: NMS IoU threshold per class, `0.6` |
 | `Yolo26Detector` | `inference4j/yolo26n` | `0.5` | `.inputName(String)`: input tensor name, auto-detected |
-| `YoloV8Detector` | `inference4j/yolov8n` | `0.25` | `.inputName(String)`; `.iouThreshold(float)`: NMS IoU threshold, `0.45` |
+| `YoloV8Detector` | `inference4j/yolov8n` | `0.25` | `.inputName(String)`; `.iouThreshold(float)`: NMS IoU threshold, `0.45`; `.classAgnosticNms(boolean)`: suppress across classes, `false` |
 
 !!! note "Renamed in 0.15.0"
     `DetrDetector` was called `RtDetrDetector` before 0.15.0. The old name still works, with the same presets and
