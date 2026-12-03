@@ -47,7 +47,13 @@ tasks.register('modelTest', Test) {
     group = 'verification'
     testClassesDirs = sourceSets.modelTest.output.classesDirs
     classpath = sourceSets.modelTest.runtimeClasspath
-    useJUnitPlatform()
+    useJUnitPlatform {
+        // @Tag("parity"): exact equality with a reference recorded on one machine (e.g. an arm64 Mac). Quantized
+        // kernels differ across CPUs, so these run only on request: ./gradlew :inference4j-core:modelTest -Pparity
+        if (!project.hasProperty('parity')) {
+            excludeTags 'parity'
+        }
+    }
     jvmArgs '--enable-native-access=ALL-UNNAMED'
 
     // Models load multi-GB ONNX sessions — never run in parallel

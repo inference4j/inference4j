@@ -24,6 +24,7 @@ import io.github.inference4j.preprocessing.audio.AudioData;
 import io.github.inference4j.session.SessionConfigurer;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.TestInstance;
 
@@ -93,7 +94,7 @@ class KokoroSynthesizerModelTest {
     }
 
     @Test
-    void referencePhonemesGiveTheReferenceAudio() throws IOException {
+    void referencePhonemesGiveTheReferenceModelInputs() {
         for (JsonNode c : cases) {
             String voice = c.get("voice").asText();
             String label = voice + " @ " + c.get("speed").asDouble();
@@ -102,13 +103,33 @@ class KokoroSynthesizerModelTest {
             reference.synthesize(c.get("text").asText(), SpeechOptions.builder().voice(voice)
                     .speed((float) c.get("speed").asDouble()).build(), chunks::add);
 
+            // what our code produces: exact on every CPU
             assertThat(chunks).as(label).hasSize(1);
             SpeechChunk chunk = chunks.get(0);
             assertThat(chunk.phonemes()).as(label).isEqualTo(c.get("phonemes").asText());
             assertThat(ids(chunk.phonemes())).as(label).containsExactly(longs(c.get("input_ids")));
             assertThat(chunk.phonemes().length() - 1).as(label).isEqualTo(c.get("style_row").asInt());
             assertThat(chunk.audio().sampleRate()).isEqualTo(24000);
+            // what the 8-bit graph produces: its duration predictor shifts lengths by a few frames between CPUs,
+            // so check that the speech lasts about as long as the reference and is not silent
             float[] samples = chunk.audio().samples();
+            assertThat(samples.length).as(label)
+                    .isBetween((int) (c.get("samples").asInt() * 0.95), (int) (c.get("samples").asInt() * 1.05));
+            assertThat(KittenSynthesizerModelTest.rms(samples)).as(label).isGreaterThan(0.01);
+        }
+    }
+
+    /** Bit-level parity with the Python reference, recorded on an arm64 Mac with ONNX Runtime 1.28. */
+    @Test
+    @Tag("parity")
+    void referencePhonemesGiveTheReferenceAudio() throws IOException {
+        for (JsonNode c : cases) {
+            String voice = c.get("voice").asText();
+            String label = voice + " @ " + c.get("speed").asDouble();
+
+            float[] samples = reference.synthesize(c.get("text").asText(), SpeechOptions.builder().voice(voice)
+                    .speed((float) c.get("speed").asDouble()).build()).samples();
+
             assertThat(samples).as(label).hasSize(c.get("samples").asInt());
             float[] expected = floats("kokoro-82m-v1.0-" + c.get("waveform_f32").asText());
             if (expected != null) {
@@ -134,7 +155,6 @@ class KokoroSynthesizerModelTest {
 
             assertThat(chunks).as(voice).hasSize(1);
             assertThat(chunks.get(0).phonemes()).as(voice).isEqualTo(c.get("phonemes").asText());
-            assertThat(chunks.get(0).audio().samples()).as(voice).hasSize(c.get("samples").asInt());
         }
     }
 
