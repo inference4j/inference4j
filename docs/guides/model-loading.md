@@ -242,7 +242,7 @@ try (var classifier = ResNetClassifier.builder()
 |------|----------------|
 | Text classification | `model.onnx`, `vocab.txt`, `config.json` (with `id2label`) |
 | Text embeddings | `model.onnx`, `vocab.txt` |
-| Search reranking | `model.onnx`, `vocab.txt` |
+| Search reranking | `model.onnx`, `vocab.txt` (MiniLM) or `model.onnx`, `tokenizer.json` (bge-reranker-v2-m3) |
 | Image classification | `model.onnx`, `labels.txt` |
 | Object detection | `model.onnx`, `labels.txt` |
 | Text detection | `model.onnx` |

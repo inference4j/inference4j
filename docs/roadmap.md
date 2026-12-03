@@ -233,7 +233,8 @@ Tracked in the [0.15.0 milestone](https://github.com/inference4j/inference4j/mil
 
 ### NLP
 
-- [ ] **Modern reranker** — bge-reranker-v2-m3, multilingual and long-context ([#105](https://github.com/inference4j/inference4j/issues/105))
+- [x] **Modern reranker** — `BgeSearchReranker`: bge-reranker-v2-m3, multilingual, int8 (default) and fp16 presets, MaxP for long
+      documents ([#105](https://github.com/inference4j/inference4j/issues/105))
 - [x] **Long input for generators** — sentence chunking for translation, map-reduce for summarization ([#74](https://github.com/inference4j/inference4j/issues/74))
 
 ### Vision: permissive object detection
@@ -285,8 +286,8 @@ and plain HuggingFace exports.
 - [ ] **Video object tracking** — SAM 2.1 memory modules; experiment, needs a four-module export first ([#137](https://github.com/inference4j/inference4j/issues/137))
 - [ ] **Semantic segmentation** — SegFormer; reuses the `SegmentationMask` type from [#108](https://github.com/inference4j/inference4j/issues/108)
 - [ ] **Super-resolution** — Real-ESRGAN. Needs denormalization before `TensorImages.toRgb`
-- [ ] **Qwen3-Reranker** — decoder-token scoring needs a new `OutputOperator`; see [#105](https://github.com/inference4j/inference4j/issues/105) for the
-      cross-encoder reranker
+- [ ] **Qwen3-Reranker** — decoder-token scoring needs a new `OutputOperator` ([#266](https://github.com/inference4j/inference4j/issues/266));
+      the cross-encoder `BgeSearchReranker` shipped in 0.15.0 ([#105](https://github.com/inference4j/inference4j/issues/105))
 - [ ] **Tiktoken tokenizer** — deferred. No small, ONNX-viable model currently requires it
 - [ ] **CRAFT improvements** — vertical text and mixed orientation
 - [ ] **Stable Diffusion** — feasibility study of text-to-image on ONNX Runtime

@@ -296,7 +296,7 @@ We believe the Java AI ecosystem is stronger when tools do one thing well. infer
 | Zero-Shot Classification | DeBERTa-v3 NLI (base, large) | `ZeroShotTextClassifier` |
 | Prompt-Injection Detection | DeBERTa-v3 prompt-injection v2 | `PromptInjectionDetector` |
 | Embeddings | all-MiniLM (L6, L12), all-mpnet, BGE, GTE | `TextEmbedder` |
-| Reranking | ms-marco-MiniLM | `SearchReranker` |
+| Reranking | ms-marco-MiniLM, bge-reranker-v2-m3 (multilingual) | `SearchReranker` |
 | Named Entity Recognition | distilbert-NER, bert-base-NER | `NamedEntityRecognizer` |
 | Zero-Shot NER, PII | GLiNER small, GLiNER PII | `ZeroShotEntityRecognizer` |
 | Punctuation & Casing | Punct-Cap-Seg English | `PunctCapSegModel` |

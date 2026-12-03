@@ -103,7 +103,7 @@ public class Inference4jProperties {
 
 		private TaskProperties textEmbedder = new TaskProperties();
 
-		private TaskProperties searchReranker = new TaskProperties("inference4j/ms-marco-MiniLM-L-6-v2");
+		private SearchRerankerProperties searchReranker = new SearchRerankerProperties();
 
 		private TaskProperties namedEntityRecognizer = new TaskProperties("inference4j/distilbert-NER");
 
@@ -123,11 +123,11 @@ public class Inference4jProperties {
 			this.textEmbedder = textEmbedder;
 		}
 
-		public TaskProperties getSearchReranker() {
+		public SearchRerankerProperties getSearchReranker() {
 			return searchReranker;
 		}
 
-		public void setSearchReranker(TaskProperties searchReranker) {
+		public void setSearchReranker(SearchRerankerProperties searchReranker) {
 			this.searchReranker = searchReranker;
 		}
 
@@ -137,6 +137,70 @@ public class Inference4jProperties {
 
 		public void setNamedEntityRecognizer(TaskProperties namedEntityRecognizer) {
 			this.namedEntityRecognizer = namedEntityRecognizer;
+		}
+
+	}
+
+	/**
+	 * The search reranker: which wrapper builds the bean, and which model it loads.
+	 *
+	 * <p>When {@code model-id} is not set, the chosen model's own default repository is used, so switching
+	 * {@code model} to {@code bge} alone loads {@code inference4j/bge-reranker-v2-m3}.
+	 */
+	public static class SearchRerankerProperties extends TaskProperties {
+
+		/** The reranker to build. */
+		private SearchRerankerModel model = SearchRerankerModel.MINILM;
+
+		public SearchRerankerModel getModel() {
+			return model;
+		}
+
+		public void setModel(SearchRerankerModel model) {
+			this.model = model;
+		}
+
+		/**
+		 * Returns the configured model id, or the model's default repository when none is set.
+		 */
+		@Override
+		public String getModelId() {
+			String modelId = super.getModelId();
+			if (modelId != null && !modelId.isBlank()) {
+				return modelId;
+			}
+			return model.getDefaultModelId();
+		}
+
+	}
+
+	/**
+	 * The cross-encoder models the starter can build a {@code SearchReranker} from.
+	 */
+	public enum SearchRerankerModel {
+
+		/** ms-marco-MiniLM-L-6-v2 through {@code MiniLMSearchReranker}: 91 MB, English (Apache-2.0). */
+		MINILM("inference4j/ms-marco-MiniLM-L-6-v2"),
+
+		/**
+		 * bge-reranker-v2-m3 through {@code BgeSearchReranker}: int8, 571 MB, multilingual (Apache-2.0). Set
+		 * {@code model-id} to {@code inference4j/bge-reranker-v2-m3-fp16} for the fp16 weights.
+		 */
+		BGE("inference4j/bge-reranker-v2-m3");
+
+		private final String defaultModelId;
+
+		SearchRerankerModel(String defaultModelId) {
+			this.defaultModelId = defaultModelId;
+		}
+
+		/**
+		 * Returns the model loaded when {@code model-id} is not set.
+		 *
+		 * @return the default HuggingFace model id for this model
+		 */
+		public String getDefaultModelId() {
+			return defaultModelId;
 		}
 
 	}

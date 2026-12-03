@@ -114,6 +114,27 @@ def tokens_passage_sum():
                  [helper.make_tensor_value_info("logits", FLOAT, ["batch", 1])])
 
 
+def tokens_position_sum():
+    """logits[b, 0] = 0.001 * sum over s of ids[b, s] * mask[b, s] * (s + 1): a cross-encoder score that depends on
+    every unmasked token and its position, so a test can check the exact layout of a sequence."""
+    nodes = [
+        helper.make_node("Mul", ["input_ids", "attention_mask"], ["masked"]),
+        helper.make_node("Shape", ["input_ids"], ["ids_shape"]),
+        const("one", 1, np.int64),
+        helper.make_node("Gather", ["ids_shape", "one"], ["length"], axis=0),
+        helper.make_node("Add", ["length", "one"], ["limit"]),
+        helper.make_node("Range", ["one", "limit", "one"], ["positions"]),
+        helper.make_node("Mul", ["masked", "positions"], ["weighted"]),
+        helper.make_node("Cast", ["weighted"], ["weighted_float"], to=FLOAT),
+        const("sequence_axis", [1], np.int64),
+        helper.make_node("ReduceSum", ["weighted_float", "sequence_axis"], ["summed"], keepdims=1),
+        const("scale", 0.001),
+        helper.make_node("Mul", ["summed", "scale"], ["logits"]),
+    ]
+    return model("tokens_position_sum", nodes, tokens("input_ids", "attention_mask"),
+                 [helper.make_tensor_value_info("logits", FLOAT, ["batch", 1])])
+
+
 def depth_channel_sum():
     """predicted_depth[b, y, x] = sum over the three channels of pixel_values[b, :, y, x]."""
     nodes = [
@@ -407,6 +428,7 @@ FIXTURES = {
     "tokens-onehot": lambda: tokens_onehot(False),
     "tokens-onehot-types": lambda: tokens_onehot(True),
     "tokens-passage-sum": tokens_passage_sum,
+    "tokens-position-sum": tokens_position_sum,
     "depth-channel-sum": depth_channel_sum,
     "sam2-encoder": sam2_encoder,
     "sam2-decoder": sam2_decoder,

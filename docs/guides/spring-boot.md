@@ -71,8 +71,9 @@ inference4j:
 | `inference4j.nlp.text-classifier.model-id` | `String` | `inference4j/distilbert-base-uncased-finetuned-sst-2-english` | Model ID |
 | `inference4j.nlp.text-embedder.enabled` | `boolean` | `false` | Enable SentenceTransformer embedder |
 | `inference4j.nlp.text-embedder.model-id` | `String` | *(required)* | Model ID (no default — must be specified) |
-| `inference4j.nlp.search-reranker.enabled` | `boolean` | `false` | Enable MiniLM cross-encoder reranker |
-| `inference4j.nlp.search-reranker.model-id` | `String` | `inference4j/ms-marco-MiniLM-L-6-v2` | Model ID |
+| `inference4j.nlp.search-reranker.enabled` | `boolean` | `false` | Enable the cross-encoder search reranker |
+| `inference4j.nlp.search-reranker.model` | `String` | `minilm` | Wrapper that builds the bean: `minilm` (`MiniLMSearchReranker`, English) or `bge` (`BgeSearchReranker`, multilingual). See [Search reranking](#search-reranking) |
+| `inference4j.nlp.search-reranker.model-id` | `String` | the model's default | Model ID. Unset, it is `inference4j/ms-marco-MiniLM-L-6-v2` for `minilm` and `inference4j/bge-reranker-v2-m3` (int8) for `bge` |
 | `inference4j.nlp.named-entity-recognizer.enabled` | `boolean` | `false` | Enable BERT NER recognizer |
 | `inference4j.nlp.named-entity-recognizer.model-id` | `String` | `inference4j/distilbert-NER` | Model ID |
 | `inference4j.vision.image-classifier.enabled` | `boolean` | `false` | Enable ResNet image classifier |
@@ -126,6 +127,24 @@ public class SentimentController {
     }
 }
 ```
+
+### Search reranking
+
+`inference4j.nlp.search-reranker.enabled=true` registers a `SearchReranker` built with `MiniLMSearchReranker` and
+`inference4j/ms-marco-MiniLM-L-6-v2`, an English model. For queries and documents in other languages, set
+`model: bge`, which loads bge-reranker-v2-m3 with int8 weights; set `model-id` as well for the fp16 weights:
+
+```yaml
+inference4j:
+  nlp:
+    search-reranker:
+      enabled: true
+      model: bge                                     # loads inference4j/bge-reranker-v2-m3 (int8)
+      # model-id: inference4j/bge-reranker-v2-m3-fp16
+```
+
+A `model-id` must match the `model`: a BERT cross-encoder with a `vocab.txt` needs `minilm`, and an XLM-RoBERTa
+cross-encoder with a `tokenizer.json` needs `bge`. See [choosing a reranker](../use-cases/semantic-search.md#choosing-a-reranker).
 
 ### Object detection
 
