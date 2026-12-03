@@ -116,6 +116,23 @@ class FixtureModelsTest {
     }
 
     @Test
+    void tokensPositionSumWeighsEachUnmaskedTokenByItsPosition() {
+        try (InferenceSession session = open("tokens-position-sum")) {
+            assertThat(session.inputNames()).containsExactly("input_ids", "attention_mask");
+            assertTokenInputs(session, "input_ids", "attention_mask");
+
+            long[] shape = {2, 3};
+            Map<String, Tensor> inputs = new LinkedHashMap<>();
+            inputs.put("input_ids", Tensor.fromLongs(new long[]{5, 6, 7, 1, 2, 9}, shape));
+            inputs.put("attention_mask", Tensor.fromLongs(new long[]{1, 1, 1, 1, 1, 0}, shape));
+            Tensor logits = session.run(inputs).get("logits");
+
+            assertThat(logits.shape()).containsExactly(2, 1);
+            assertThat(logits.toFloats()).containsExactly(new float[]{0.038f, 0.005f}, within(1e-6f));
+        }
+    }
+
+    @Test
     void depthChannelSumAddsTheChannels() {
         try (InferenceSession session = open("depth-channel-sum")) {
             assertThat(session.inputNames()).containsExactly("pixel_values");

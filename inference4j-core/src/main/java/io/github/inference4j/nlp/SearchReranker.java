@@ -28,10 +28,13 @@ import java.util.List;
  * attend to both texts jointly, yielding higher accuracy at the cost of requiring
  * one forward pass per pair.
  *
+ * <p>Scores are relevance probabilities from 0 to 1 (the sigmoid of the model's logit): higher is more relevant.
+ *
  * <p>Common use case: re-ranking search results from a fast first-stage retriever
  * (e.g., BM25 or bi-encoder) to improve precision.
  *
  * @see MiniLMSearchReranker
+ * @see BgeSearchReranker
  * @see QueryDocumentPair
  */
 public interface SearchReranker extends InferenceTask<QueryDocumentPair, Float> {

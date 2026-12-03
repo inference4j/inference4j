@@ -1,6 +1,6 @@
 # Semantic Search
 
-Build a semantic search pipeline using text embeddings and cross-encoder reranking. inference4j provides two complementary models: `SentenceTransformerEmbedder` for fast retrieval and `MiniLMSearchReranker` for precision reranking.
+Build a semantic search pipeline using text embeddings and cross-encoder reranking. inference4j provides two complementary kinds of model: `SentenceTransformerEmbedder` for fast retrieval, and a cross-encoder reranker for precision: `MiniLMSearchReranker` (English, small) or `BgeSearchReranker` (multilingual).
 
 ## Quick example — embeddings
 
@@ -16,6 +16,17 @@ try (var embedder = SentenceTransformerEmbedder.builder()
 ```java
 try (var reranker = MiniLMSearchReranker.builder().build()) {
     float score = reranker.score("What is Java?", "Java is a programming language.");
+}
+```
+
+## Quick example — multilingual reranking
+
+```java
+try (var reranker = BgeSearchReranker.builder().build()) {
+    float[] scores = reranker.scoreBatch("What is Java?", List.of(
+            "Java is a programming language.",
+            "Java ist eine Programmiersprache.",
+            "The weather is nice today."));   // [0.9995, 0.9992, 0.00002]
 }
 ```
 
@@ -60,6 +71,30 @@ public class SemanticSearch {
 }
 ```
 
+## Choosing a reranker
+
+Both rerankers implement `SearchReranker` and return a relevance score from 0 to 1, so they can be swapped without changing the calling code.
+
+| Wrapper | Factory | Model | Download | Languages | Short pair | ~500-token pair |
+|---------|---------|-------|----------|-----------|------------|-----------------|
+| `MiniLMSearchReranker` | `builder()` | `inference4j/ms-marco-MiniLM-L-6-v2` | ~90 MB | English | 1.1 ms | 16 ms |
+| `BgeSearchReranker` | `int8()`, `builder()` | `inference4j/bge-reranker-v2-m3` | ~590 MB | 100+ | 12 ms | 206 ms |
+| `BgeSearchReranker` | `fp16()` | `inference4j/bge-reranker-v2-m3-fp16` | ~1.15 GB | 100+ | 16 ms | 237 ms |
+
+Latency is per query–document pair, one pair per run, on an Apple M4 Pro CPU with 4 ONNX Runtime threads. Reranking 20 retrieved chunks of about 500 tokens therefore takes about 0.3 s with MiniLM and about 4 s with bge-reranker-v2-m3.
+
+- **`MiniLMSearchReranker`** (ms-marco-MiniLM-L-6-v2, 22M parameters) is trained on English MS MARCO passages. Use it for English content when latency matters.
+- **`BgeSearchReranker`** ([bge-reranker-v2-m3](https://huggingface.co/BAAI/bge-reranker-v2-m3), 568M parameters, XLM-RoBERTa) scores pairs in over 100 languages, including a query in one language against a document in another. Use it for non-English or mixed-language content, and when ranking quality matters more than latency. It also scores long passages well: see [Reranking long documents](#reranking-long-documents-maxp).
+
+`BgeSearchReranker` has two presets, both Apache-2.0:
+
+| Preset | Weights | Difference from the original model (logit) | Ranking |
+|--------|---------|--------------------------------------------|---------|
+| `int8()` (default) | int8, dynamically quantized | up to 0.41 (score: up to 0.03) | same as the original on every test query |
+| `fp16()` | half precision | up to 0.005 (score: up to 0.0006) | same as the original on every test query |
+
+These were measured on 31 query–passage pairs in English, Portuguese, German, Chinese and Japanese, against the original fp32 model in PyTorch. Choose `fp16()` when the scores themselves matter, for example when you compare them to a fixed threshold; for ranking, `int8()` gives the same order at half the size and is slightly faster.
+
 ## Embedder builder options
 
 | Method | Type | Default | Description |
@@ -78,6 +113,8 @@ public class SemanticSearch {
 
 ## Reranker builder options
 
+### MiniLMSearchReranker
+
 | Method | Type | Default | Description |
 |--------|------|---------|-------------|
 | `.modelId(String)` | `String` | `inference4j/ms-marco-MiniLM-L-6-v2` | HuggingFace model ID |
@@ -88,12 +125,27 @@ public class SemanticSearch {
 | `.truncation(TruncationPolicy)` | `TruncationPolicy` | `TRUNCATE` | Input longer than the token limit: `TRUNCATE` keeps the first tokens and logs a warning, `FAIL` throws `InputTooLongException`. See [Input length](../reference/configuration.md#input-length) |
 | `.stride(int)` | `int` | off | Score documents longer than `maxLength` with MaxP: passages sharing this many tokens, each scored with the full query; the highest score wins |
 
+### BgeSearchReranker
+
+| Method | Type | Default | Description |
+|--------|------|---------|-------------|
+| `.modelId(String)` | `String` | `inference4j/bge-reranker-v2-m3` | HuggingFace model ID; `int8()` and `fp16()` set it |
+| `.modelSource(ModelSource)` | `ModelSource` | `HuggingFaceModelSource` | Model resolution strategy |
+| `.sessionOptions(SessionConfigurer)` | `SessionConfigurer` | default | ONNX Runtime session config |
+| `.maxLength(int)` | `int` | `512` | Maximum tokens per model run, query, document and special tokens included (at least 16). The model accepts up to 8192, at a cost in speed and memory |
+| `.truncation(TruncationPolicy)` | `TruncationPolicy` | `TRUNCATE` | Query or document longer than its share of `maxLength`: `TRUNCATE` keeps the first tokens and logs a warning, `FAIL` throws `InputTooLongException` |
+| `.stride(int)` | `int` | off | Score documents longer than `maxLength` with MaxP, as above |
+| `.batchSize(int)` | `int` | `1` | Most documents (or passages) per model run in `scoreBatch`, padded to the longest |
+
+With the int8 weights, activations are quantized per model run, so a document's score shifts slightly (by up to about 0.04) with the other documents in its batch. The default `batchSize(1)` keeps every score independent of the rest of the batch; on CPU a larger batch is only about 10% faster. With `fp16()` the shift is negligible.
+
 ## Input length
 
 | Task | Limit | When exceeded | Long-input strategies |
 |------|-------|---------------|-----------------------|
 | Embedder | `maxLength` tokens (512 by default) | Truncated with a warning (default), or rejected with `.truncation(TruncationPolicy.FAIL)` | `.stride(int)`: windows averaged into one vector |
-| Reranker | `maxLength` tokens (512 by default) for query and document combined; the longer one is shortened first | Truncated with a warning (default), or rejected with `.truncation(TruncationPolicy.FAIL)` | `.stride(int)`: MaxP over passages |
+| `MiniLMSearchReranker` | `maxLength` tokens (512 by default) for query and document combined; the longer one is shortened first | Truncated with a warning (default), or rejected with `.truncation(TruncationPolicy.FAIL)` | `.stride(int)`: MaxP over passages |
+| `BgeSearchReranker` | `maxLength` tokens (512 by default) for query and document combined; the query keeps at most three quarters, as in FlagEmbedding, and the document gets the rest | Truncated with a warning (default), or rejected with `.truncation(TruncationPolicy.FAIL)` | `.stride(int)`: MaxP over passages |
 
 An embedding of a truncated text only represents its beginning. There are two ways to cover long documents:
 
@@ -138,6 +190,14 @@ try (var reranker = MiniLMSearchReranker.builder()
 
     Use `maxLength(128).stride(32)` for MaxP. The effect also applies without MaxP: when reranking retrieved chunks, shorter chunks (around 100–150 tokens) let a relevant passage stand out. With varied text, the drop is gradual: the same sentence preceded by about 150 to 240 tokens of other text still scored 0.80–0.92 on its own.
 
+`BgeSearchReranker` is less sensitive to passage length. With the same Berlin sentence after about 650 tokens of unrelated text, `int8()` scored 0.000 truncated, 0.93 with `stride(64)` at the default `maxLength(512)`, and 0.99 with `maxLength(128).stride(32)`; the text without the sentence scored 0.000 in every setting. Shorter passages still score a little higher, but full 512-token passages work, and they need fewer model runs.
+
+```java
+try (var reranker = BgeSearchReranker.builder().stride(64).build()) {
+    float score = reranker.score("How many people live in Berlin?", longDocument);
+}
+```
+
 ## Result types
 
 ### Embeddings
@@ -158,7 +218,7 @@ static double cosineSimilarity(float[] a, float[] b) {
 
 ### Reranking scores
 
-`score()` returns a `float` in the range [0, 1] — the sigmoid-normalized relevance score for a query-document pair. Higher means more relevant.
+`score()` returns a `float` in the range [0, 1] — the sigmoid-normalized relevance score for a query-document pair. Higher means more relevant. Scores of different models are not comparable: a threshold tuned for one reranker does not carry over to the other.
 
 `scoreBatch()` returns a `float[]` — one score per document, scored against the same query.
 
@@ -242,6 +302,7 @@ If an embedder only ever sees one kind of input, set the prefix once with `.text
 ## Tips
 
 - **Two-stage pipeline**: Use embeddings for fast top-K retrieval (cheap cosine similarity), then rerank the top candidates with the cross-encoder (expensive but more accurate).
+- **Multilingual search**: use `BgeSearchReranker`; `MiniLMSearchReranker` and the English embedding models on this page only work well on English text.
 - **Batch encoding**: Use `encodeBatch()` when encoding multiple texts — more efficient than calling `encode()` in a loop.
 - **L2 normalization**: Enable `.normalize()` when comparing embeddings with cosine similarity. BGE, GTE, and E5 models all recommend normalization.
 - **Text prefix**: Some models (E5, Nomic) require a text prefix. Check the model card for the correct prefix. Use `encode(text, prefix)` when queries and documents need different prefixes.

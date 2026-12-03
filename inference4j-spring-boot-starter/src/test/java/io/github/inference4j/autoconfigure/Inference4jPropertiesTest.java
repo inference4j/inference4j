@@ -145,6 +145,40 @@ class Inference4jPropertiesTest {
     }
 
     @Test
+    void searchRerankerDefaultsToMiniLm() {
+        Inference4jProperties.SearchRerankerProperties reranker = new Inference4jProperties().getNlp()
+                .getSearchReranker();
+
+        assertThat(reranker.isEnabled()).isFalse();
+        assertThat(reranker.getModel()).isEqualTo(Inference4jProperties.SearchRerankerModel.MINILM);
+        assertThat(reranker.getModelId()).isEqualTo("inference4j/ms-marco-MiniLM-L-6-v2");
+    }
+
+    @Test
+    void searchRerankerModelPicksItsOwnDefaultModelId() {
+        new ApplicationContextRunner()
+                .withUserConfiguration(PropertiesConfig.class)
+                .withPropertyValues("inference4j.nlp.search-reranker.model=bge")
+                .run(ctx -> {
+                    Inference4jProperties.SearchRerankerProperties reranker =
+                            ctx.getBean(Inference4jProperties.class).getNlp().getSearchReranker();
+                    assertThat(reranker.getModel()).isEqualTo(Inference4jProperties.SearchRerankerModel.BGE);
+                    assertThat(reranker.getModelId()).isEqualTo("inference4j/bge-reranker-v2-m3");
+                });
+    }
+
+    @Test
+    void searchRerankerKeepsAnExplicitModelId() {
+        new ApplicationContextRunner()
+                .withUserConfiguration(PropertiesConfig.class)
+                .withPropertyValues(
+                        "inference4j.nlp.search-reranker.model=bge",
+                        "inference4j.nlp.search-reranker.model-id=inference4j/bge-reranker-v2-m3-fp16")
+                .run(ctx -> assertThat(ctx.getBean(Inference4jProperties.class).getNlp().getSearchReranker()
+                        .getModelId()).isEqualTo("inference4j/bge-reranker-v2-m3-fp16"));
+    }
+
+    @Test
     void speechSynthesizerPropertiesBindFromRelaxedNames() {
         new ApplicationContextRunner()
                 .withUserConfiguration(PropertiesConfig.class)

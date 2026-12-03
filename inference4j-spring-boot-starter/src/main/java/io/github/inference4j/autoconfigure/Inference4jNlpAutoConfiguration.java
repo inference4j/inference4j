@@ -15,7 +15,9 @@
  */
 package io.github.inference4j.autoconfigure;
 
+import io.github.inference4j.autoconfigure.Inference4jProperties.SearchRerankerProperties;
 import io.github.inference4j.nlp.BertNerRecognizer;
+import io.github.inference4j.nlp.BgeSearchReranker;
 import io.github.inference4j.nlp.DistilBertTextClassifier;
 import io.github.inference4j.nlp.MiniLMSearchReranker;
 import io.github.inference4j.nlp.NamedEntityRecognizer;
@@ -65,9 +67,12 @@ public class Inference4jNlpAutoConfiguration {
 	@ConditionalOnMissingBean(SearchReranker.class)
 	@ConditionalOnProperty(prefix = "inference4j.nlp.search-reranker", name = "enabled", havingValue = "true")
 	public SearchReranker searchReranker(Inference4jProperties properties) {
-		return MiniLMSearchReranker.builder()
-			.modelId(properties.getNlp().getSearchReranker().getModelId())
-			.build();
+		SearchRerankerProperties reranker = properties.getNlp().getSearchReranker();
+		String modelId = reranker.getModelId();
+		return switch (reranker.getModel()) {
+			case MINILM -> MiniLMSearchReranker.builder().modelId(modelId).build();
+			case BGE -> BgeSearchReranker.builder().modelId(modelId).build();
+		};
 	}
 
 	@Bean

@@ -22,6 +22,8 @@ All supported models are hosted under the [`inference4j`](https://huggingface.co
 | Text Embeddings | `SentenceTransformerEmbedder` | `inference4j/gte-base` | ~430 MB | `TextEmbedder` |
 | Text Embeddings | `SentenceTransformerEmbedder` | `inference4j/nomic-embed-text-v1.5` | ~520 MB | `TextEmbedder` |
 | Search Reranking | `MiniLMSearchReranker` | `inference4j/ms-marco-MiniLM-L-6-v2` | ~90 MB | `SearchReranker` |
+| Search Reranking (multilingual) | `BgeSearchReranker.int8()` (default) | `inference4j/bge-reranker-v2-m3` | ~590 MB | `SearchReranker` |
+| Search Reranking (multilingual) | `BgeSearchReranker.fp16()` | `inference4j/bge-reranker-v2-m3-fp16` | ~1.15 GB | `SearchReranker` |
 | Text Generation | `OnnxTextGenerator.gpt2()` | `inference4j/gpt2` | ~500 MB | `TextGenerator` |
 | Text Generation | `OnnxTextGenerator.smolLM2()` | `inference4j/smollm2-360m-instruct` | ~700 MB | `TextGenerator` |
 | Text Generation | `OnnxTextGenerator.smolLM2_1_7B()` | `inference4j/smollm2-1.7b-instruct` | ~3.4 GB | `TextGenerator` |
@@ -123,6 +125,7 @@ A comprehensive view of all supported models, organized by architecture:
 | BGE Base EN v1.5 | WordPiece | `SentenceTransformerEmbedder` | Semantic search, embeddings |
 | GTE Base | WordPiece | `SentenceTransformerEmbedder` | Semantic search, embeddings |
 | MiniLM-L-6 MS MARCO | WordPiece | `MiniLMSearchReranker` | Search reranking |
+| bge-reranker-v2-m3 (int8 / fp16) | SentencePiece Unigram (`tokenizer.json`) | `BgeSearchReranker` | Multilingual search reranking |
 | Punct-Cap-Seg English | SentencePiece Unigram | `PunctCapSegModel` | Punctuation, true-casing, sentence segmentation |
 | DeBERTa-v3 Base prompt-injection v2 | SentencePiece Unigram (`tokenizer.json`) | `DebertaPromptInjectionDetector` | Prompt-injection detection |
 | DeBERTa-v3 zero-shot v2.0-c (Base / Large) | SentencePiece Unigram (`tokenizer.json`) | `DebertaZeroShotClassifier` | Zero-shot text classification (NLI) |
