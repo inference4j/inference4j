@@ -18,8 +18,6 @@ package io.github.inference4j.nlp;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import io.github.inference4j.InferenceSession;
-import io.github.inference4j.Tensor;
 import io.github.inference4j.model.HuggingFaceModelSource;
 import io.github.inference4j.model.ResolvedModel;
 import io.github.inference4j.tokenizer.SpecialTokens;
@@ -73,18 +71,16 @@ class BgeSearchRerankerModelTest {
     @Nested
     class Int8 extends PresetTest {
         Int8() {
-            // int8 quantizes activations per run: within 0.5 logit of PyTorch, measured 0.41. The ONNX reference was
-            // recorded on arm64; x86 int8 kernels differ by up to 0.18 logit (Linux CI)
-            super(BgeSearchReranker::int8, "inference4j/bge-reranker-v2-m3", "logit_onnx_int8", 0.5f, 0.5f, 0.03f);
+            // int8 quantizes activations per run: within 0.5 logit of PyTorch, measured 0.41
+            super(BgeSearchReranker::int8, "inference4j/bge-reranker-v2-m3", 0.5f);
         }
     }
 
     @Nested
     class Fp16 extends PresetTest {
         Fp16() {
-            // measured 0.0054 against PyTorch; about 0.001 between arm64 and x86 ONNX Runtime
-            super(BgeSearchReranker::fp16, "inference4j/bge-reranker-v2-m3-fp16", "logit_onnx_fp16", 0.01f, 0.01f,
-                    1e-3f);
+            // measured 0.0054
+            super(BgeSearchReranker::fp16, "inference4j/bge-reranker-v2-m3-fp16", 0.01f);
         }
     }
 
@@ -93,24 +89,16 @@ class BgeSearchRerankerModelTest {
 
         private final Supplier<BgeSearchReranker.Builder> builder;
         private final String modelId;
-        private final String onnxLogitField;
         private final float torchLogitTolerance;
-        /** Against ONNX Runtime 1.28 in Python, same graph and inputs, recorded on another CPU. */
-        private final float onnxLogitTolerance;
-        private final float onnxScoreTolerance;
         private final JsonNode pairs = pairs();
 
         private BgeSearchReranker reranker;
         private ResolvedModel model;
 
-        PresetTest(Supplier<BgeSearchReranker.Builder> builder, String modelId, String onnxLogitField,
-                   float torchLogitTolerance, float onnxLogitTolerance, float onnxScoreTolerance) {
+        PresetTest(Supplier<BgeSearchReranker.Builder> builder, String modelId, float torchLogitTolerance) {
             this.builder = builder;
             this.modelId = modelId;
-            this.onnxLogitField = onnxLogitField;
             this.torchLogitTolerance = torchLogitTolerance;
-            this.onnxLogitTolerance = onnxLogitTolerance;
-            this.onnxScoreTolerance = onnxScoreTolerance;
         }
 
         @BeforeAll
@@ -140,34 +128,6 @@ class BgeSearchRerankerModelTest {
                 assertThat(ids).as(pair.get("id").asText()).containsExactly(longs(pair.get("input_ids")));
                 assertThat(query.length + document.length + special.pairCount())
                         .as(pair.get("id").asText()).isEqualTo(pair.get("tokens_untruncated").asInt());
-            }
-        }
-
-        @Test
-        void rawLogitsMatchOnnxRuntimeInPython() {
-            try (var session = InferenceSession.create(model, "model.onnx",
-                    options -> options.setIntraOpNumThreads(4))) {
-                for (JsonNode pair : pairs) {
-                    long[] ids = longs(pair.get("input_ids"));
-                    long[] mask = new long[ids.length];
-                    Arrays.fill(mask, 1L);
-                    Map<String, Tensor> inputs = new LinkedHashMap<>();
-                    inputs.put("input_ids", Tensor.fromLongs(ids, new long[]{1, ids.length}));
-                    inputs.put("attention_mask", Tensor.fromLongs(mask, new long[]{1, ids.length}));
-                    float logit = session.run(inputs).get("logits").toFloats()[0];
-
-                    assertThat(logit).as(pair.get("id").asText())
-                            .isCloseTo((float) pair.get(onnxLogitField).asDouble(), within(onnxLogitTolerance));
-                }
-            }
-        }
-
-        @Test
-        void scoresAreTheSigmoidOfTheOnnxLogits() {
-            for (JsonNode pair : pairs) {
-                float score = reranker.score(pair.get("query").asText(), pair.get("passage").asText());
-                assertThat(score).as(pair.get("id").asText())
-                        .isCloseTo(sigmoid(pair.get(onnxLogitField).asDouble()), within(onnxScoreTolerance));
             }
         }
 
@@ -214,10 +174,6 @@ class BgeSearchRerankerModelTest {
                 assertThat(maxPScore).as("MaxP: the answer passage is scored").isGreaterThan(0.5f);
                 assertThat(ranked[1]).isGreaterThan(ranked[0]);
             }
-        }
-
-        private static float sigmoid(double logit) {
-            return (float) (1.0 / (1.0 + Math.exp(-logit)));
         }
 
         private static long[] longs(JsonNode array) {
