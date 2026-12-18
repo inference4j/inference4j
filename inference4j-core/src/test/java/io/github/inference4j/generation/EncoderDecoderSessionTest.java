@@ -121,6 +121,47 @@ class EncoderDecoderSessionTest {
     }
 
     @Test
+    @SuppressWarnings("unchecked")
+    void prefillFromEncoderInputsPassesThemAsTheyAreAndMasksNothing() {
+        Tensor pixelValues = Tensor.fromFloats(new float[12], new long[]{1, 3, 2, 2});
+
+        session.prefill(Map.of("pixel_values", pixelValues));
+        session.decode(42L);
+
+        ArgumentCaptor<Map<String, Tensor>> encoderCaptor = ArgumentCaptor.forClass(Map.class);
+        verify(encoderSession).runNative(encoderCaptor.capture(), eq(Set.of("last_hidden_state")),
+                same(NativeTensors.empty()));
+        assertThat(encoderCaptor.getValue()).containsOnlyKeys("pixel_values");
+        assertThat(encoderCaptor.getValue().get("pixel_values")).isSameAs(pixelValues);
+
+        // A vision encoder-decoder's decoders have no encoder_attention_mask input
+        ArgumentCaptor<Map<String, Tensor>> decoderCaptor = ArgumentCaptor.forClass(Map.class);
+        verify(decoderSession).runNative(decoderCaptor.capture(), isNull(), same(hiddenStates));
+        assertThat(decoderCaptor.getValue()).containsOnlyKeys("input_ids");
+        assertThat(decoderCaptor.getValue().get("input_ids").toLongs()).containsExactly(DECODER_START_TOKEN_ID);
+        ArgumentCaptor<Map<String, Tensor>> stepCaptor = ArgumentCaptor.forClass(Map.class);
+        verify(decoderWithPastSession).runNative(stepCaptor.capture(), eq(DECODE_OUTPUTS),
+                same(crossCaches.get(0).kept()), same(selfCaches.get(0).kept()));
+        assertThat(stepCaptor.getValue()).containsOnlyKeys("input_ids");
+        assertThat(stepCaptor.getValue().get("input_ids").toLongs()).containsExactly(42L);
+    }
+
+    @Test
+    @SuppressWarnings("unchecked")
+    void tokenPrefillAfterAnEncoderInputPrefillMasksAgain() {
+        session.prefill(Map.of("pixel_values", Tensor.fromFloats(new float[12], new long[]{1, 3, 2, 2})));
+
+        session.prefill(new long[]{10, 20});
+        session.decode(42L);
+
+        ArgumentCaptor<Map<String, Tensor>> captor = ArgumentCaptor.forClass(Map.class);
+        verify(decoderWithPastSession).runNative(captor.capture(), eq(DECODE_OUTPUTS),
+                same(crossCaches.get(1).kept()), same(selfCaches.get(1).kept()));
+        assertThat(captor.getValue().get("encoder_attention_mask").shape()).isEqualTo(new long[]{1, 2});
+        verify(firstSteps.get(0)).close();
+    }
+
+    @Test
     void prefillFreesTheEncoderOutputsAfterTheFirstDecoderStep() {
         session.prefill(new long[]{10, 20, 30});
 

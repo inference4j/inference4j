@@ -17,29 +17,81 @@
 package io.github.inference4j.vision;
 
 /**
- * Image resizing as Pillow's {@code Image.resize(..., BILINEAR)} does it, which HuggingFace image processors use:
- * a triangle filter whose support widens with the reduction (so shrinking averages, rather than samples, the
- * source pixels), applied horizontally then vertically in 8-bit fixed point.
+ * Image operations as Pillow does them, which HuggingFace image processors use. Resizing is
+ * {@code Image.resize}: a filter whose support widens with the reduction (so shrinking averages, rather than
+ * samples, the source pixels), applied horizontally then vertically in 8-bit fixed point.
  */
 final class PilImages {
 
     private static final int PRECISION_BITS = 32 - 8 - 2;
 
+    /** A resampling filter of Pillow's {@code Resample.c}: its kernel and how far the kernel reaches. */
+    private enum Filter {
+        BILINEAR(1.0) {
+            @Override
+            double weight(double x) {
+                x = Math.abs(x);
+                return x < 1.0 ? 1.0 - x : 0.0;
+            }
+        },
+        BICUBIC(2.0) {
+            @Override
+            double weight(double x) {   // Keys' cubic with a = -0.5
+                x = Math.abs(x);
+                if (x < 1.0) {
+                    return (1.5 * x - 2.5) * x * x + 1.0;
+                }
+                return x < 2.0 ? (((x - 5.0) * x + 8.0) * x - 4.0) * -0.5 : 0.0;
+            }
+        };
+
+        final double support;
+
+        Filter(double support) {
+            this.support = support;
+        }
+
+        abstract double weight(double x);
+    }
+
     private PilImages() {
     }
 
-    /** Resizes packed RGB pixels, bit for bit as Pillow does for an RGB image. */
+    /**
+     * Turns packed RGB pixels gray in place, as Pillow's {@code convert("L")} does: the ITU-R 601 luma in 16-bit
+     * fixed point, written to all three channels. A pixel that is already gray keeps its value.
+     */
+    static void toGrayscale(int[] pixels) {
+        for (int i = 0; i < pixels.length; i++) {
+            int rgb = pixels[i];
+            int luma = (((rgb >> 16) & 0xFF) * 19595 + ((rgb >> 8) & 0xFF) * 38470 + (rgb & 0xFF) * 7471 + 0x8000)
+                    >> 16;
+            pixels[i] = (luma << 16) | (luma << 8) | luma;
+        }
+    }
+
+    /** Resizes packed RGB pixels, bit for bit as Pillow's {@code BILINEAR} does for an RGB image. */
     static int[] resizeBilinear(int[] src, int srcWidth, int srcHeight, int dstWidth, int dstHeight) {
+        return resize(src, srcWidth, srcHeight, dstWidth, dstHeight, Filter.BILINEAR);
+    }
+
+    /** Resizes packed RGB pixels, bit for bit as Pillow's {@code BICUBIC} does for an RGB image. */
+    static int[] resizeBicubic(int[] src, int srcWidth, int srcHeight, int dstWidth, int dstHeight) {
+        return resize(src, srcWidth, srcHeight, dstWidth, dstHeight, Filter.BICUBIC);
+    }
+
+    private static int[] resize(int[] src, int srcWidth, int srcHeight, int dstWidth, int dstHeight, Filter filter) {
         int[] horizontal = srcWidth == dstWidth ? src
-                : resizeAxis(src, srcWidth, srcHeight, dstWidth, true);
+                : resizeAxis(src, srcWidth, srcHeight, dstWidth, true, filter);
         return srcHeight == dstHeight ? horizontal.clone()
-                : resizeAxis(horizontal, dstWidth, srcHeight, dstHeight, false);
+                : resizeAxis(horizontal, dstWidth, srcHeight, dstHeight, false, filter);
     }
 
     /** One pass of Pillow's {@code ImagingResample{Horizontal,Vertical}_8bpc}. */
-    private static int[] resizeAxis(int[] src, int width, int height, int outSize, boolean horizontal) {
+    private static int[] resizeAxis(int[] src, int width, int height, int outSize, boolean horizontal,
+                                    Filter filter) {
         int inSize = horizontal ? width : height;
-        Coefficients c = coefficients(inSize, outSize);
+        Coefficients c = coefficients(inSize, outSize, filter);
         int outWidth = horizontal ? outSize : width;
         int outHeight = horizontal ? height : outSize;
         int[] dst = new int[outWidth * outHeight];
@@ -66,11 +118,11 @@ final class PilImages {
     private record Coefficients(int size, int[] bounds, int[] kernel) {
     }
 
-    /** Pillow's {@code precompute_coeffs} with the bilinear (triangle) filter, then {@code normalize_coeffs_8bpc}. */
-    private static Coefficients coefficients(int inSize, int outSize) {
+    /** Pillow's {@code precompute_coeffs}, then {@code normalize_coeffs_8bpc}. */
+    private static Coefficients coefficients(int inSize, int outSize, Filter filter) {
         double scale = (double) inSize / outSize;
         double filterScale = Math.max(scale, 1.0);
-        double support = filterScale;   // bilinear support is 1.0
+        double support = filter.support * filterScale;
         int size = (int) Math.ceil(support) * 2 + 1;
         int[] bounds = new int[outSize * 2];
         int[] kernel = new int[outSize * size];
@@ -82,7 +134,7 @@ final class PilImages {
             int max = Math.min(inSize, (int) (center + support + 0.5)) - min;
             double total = 0.0;
             for (int x = 0; x < max; x++) {
-                double w = triangle((x + min - center + 0.5) * ss);
+                double w = filter.weight((x + min - center + 0.5) * ss);
                 weights[x] = w;
                 total += w;
             }
@@ -96,11 +148,6 @@ final class PilImages {
             bounds[2 * xx + 1] = max;
         }
         return new Coefficients(size, bounds, kernel);
-    }
-
-    private static double triangle(double x) {
-        x = Math.abs(x);
-        return x < 1.0 ? 1.0 - x : 0.0;
     }
 
     private static int clip8(int value) {

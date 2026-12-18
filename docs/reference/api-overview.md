@@ -16,7 +16,7 @@
 | `io.github.inference4j.preprocessing.text` | `ModelConfig` (HuggingFace config.json parser) |
 | `io.github.inference4j.preprocessing.image` | Image transforms pipeline: `ImageTransformPipeline`, `ResizeTransform`, `CenterCropTransform`, `ImageLayout`, `Labels` |
 | `io.github.inference4j.preprocessing.audio` | `AudioTransformPipeline`, `AudioTransform`, `AudioData`, `AudioLoader`, `AudioWriter`, `AudioProcessor` |
-| `io.github.inference4j.vision` | `ResNetClassifier`, `EfficientNetClassifier`, `YoloV8Detector`, `Yolo26Detector`, `DetrDetector`, `YoloXDetector`, `PicoDetDetector`, `DetectionOps`, `PoseDetector`, `RtmoPoseDetector`, `Pose`, `Keypoint`, `Joint`, `CocoJoint`, `CraftTextDetector`, `PaddleTextDetector`, `PaddleTextRecognizer`, `TextRecognizer`, `OcrPipeline`, `DbPostProcessor`, `QuadCrop`, `TextLine`, `RecognizedText`, `Point`, `DepthAnythingEstimator`, `Sam2Segmenter`, `Prompt`, `ImageFeatures`, `ImageEmbedder`, `ImageAnnotator`, `TensorImages`, `Colormap` |
+| `io.github.inference4j.vision` | `ResNetClassifier`, `EfficientNetClassifier`, `YoloV8Detector`, `Yolo26Detector`, `DetrDetector`, `YoloXDetector`, `PicoDetDetector`, `DetectionOps`, `PoseDetector`, `RtmoPoseDetector`, `Pose`, `Keypoint`, `Joint`, `CocoJoint`, `CraftTextDetector`, `PaddleTextDetector`, `PaddleTextRecognizer`, `TrOcrRecognizer`, `TextRecognizer`, `OcrPipeline`, `DbPostProcessor`, `QuadCrop`, `TextLine`, `RecognizedText`, `Point`, `DepthAnythingEstimator`, `Sam2Segmenter`, `Prompt`, `ImageFeatures`, `ImageEmbedder`, `ImageAnnotator`, `TensorImages`, `Colormap` |
 | `io.github.inference4j.audio` | `MoonshineRecognizer`, `TranscriptionStream`, `TranscriptListener`, `TranscriptLine`, `Wav2Vec2Recognizer`, `PunctuatedSpeechRecognizer`, `SegmentedSpeechRecognizer`, `SileroVadDetector`, `SpeechSynthesizer`, `KittenSynthesizer`, `KokoroSynthesizer`, `SpeechOptions`, `SpeechChunk`, `Voice` |
 | `io.github.inference4j.nlp` | `DistilBertTextClassifier`, `DebertaZeroShotClassifier`, `ZeroShotTextClassifier`, `DebertaPromptInjectionDetector`, `PromptInjectionDetector`, `InjectionCheck`, `SentenceTransformerEmbedder`, `MiniLMSearchReranker`, `BgeSearchReranker`, `BertNerRecognizer`, `GlinerEntityRecognizer`, `OnnxTextGenerator`, `FlanT5TextGenerator`, `BartSummarizer`, `MarianTranslator`, `CoeditGrammarCorrector`, `ChunkedTranslator`, `ChunkedGrammarCorrector`, `MapReduceSummarizer`, `ChunkedSummarizer`, `T5SqlGenerator`, `PunctCapSegModel`, `NamedEntityRecognizer`, `ZeroShotEntityRecognizer`, `NamedEntity`, `TextGenerator`, `Summarizer`, `Translator`, `GrammarCorrector`, `SqlGenerator`, `Language`, `PoolingStrategy`, `QueryDocumentPair` |
 | `io.github.inference4j.multimodal` | `ClipClassifier`, `ClipImageEncoder`, `ClipTextEncoder` |
@@ -87,6 +87,7 @@ InferenceTask<I, O>                     // run(I) → O, extends AutoCloseable
 ├── NamedEntityRecognizer               // recognize(String) → List<NamedEntity>
 │                                       //   BertNerRecognizer; GlinerEntityRecognizer (default labels)
 ├── TextRecognizer                      // recognize(BufferedImage) → RecognizedText  (one line image)
+│                                       //   PaddleTextRecognizer (printed), TrOcrRecognizer (handwriting)
 ├── OcrPipeline                         // read(BufferedImage/Path) → List<TextLine>  (class: detect + crop + recognize)
 ├── DepthEstimator                      // estimate(BufferedImage/Path) → DepthMap
 ├── PromptableSegmenter                 // encode(BufferedImage/Path) → ImageFeatures
@@ -260,7 +261,7 @@ See [Text-to-Speech](../use-cases/text-to-speech.md) for voices, streaming and m
 | `CocoJoint` | enum of the 17 COCO joints (implements `Joint`: `index()`, `name()`); `edges()` → `List<Joint.Edge>` | `Pose.keypoint(Joint)`, `ImageAnnotator.annotatePoses` |
 | `TextRegion` | `box()`, `polygon()`, `confidence()` | `CraftTextDetector`, `PaddleTextDetector` |
 | `TextLine` | `text()`, `confidence()`, `region()` | `OcrPipeline` |
-| `RecognizedText` | `text()`, `confidence()` | `PaddleTextRecognizer` (any `TextRecognizer`) |
+| `RecognizedText` | `text()`, `confidence()` | `PaddleTextRecognizer`, `TrOcrRecognizer` (any `TextRecognizer`) |
 | `Point` | `x()`, `y()` | Embedded in `TextRegion.polygon()`; `Keypoint.point()` |
 | `BoundingBox` | `x1()`, `y1()`, `x2()`, `y2()` | Embedded in `Detection` (and so in `Pose`), `TextRegion` |
 | `DepthMap` | `values()`, `width()`, `height()`, `at()`, `min()`, `max()`, `toImage()` | `DepthAnythingEstimator` |
@@ -343,6 +344,8 @@ bean. The split mirrors Hibernate's `SessionFactory` and `Session`:
       KV cache for the length of a generation, which can take hundreds of MB, and frees it when the call ends. A
       thread waiting its turn can be interrupted. Calling `generate` again from a token listener throws
       `IllegalStateException`.
+    - **`TrOcrRecognizer` reads one line at a time**, for the same reason: its decoder keeps a KV cache while it
+      writes a line. Build one recognizer per thread to read lines in parallel.
     - **`MoonshineRecognizer` runs calls in parallel**, `transcribe` and every `TranscriptionStream` included. Each
       call or open line keeps its own caches, so memory grows with the calls in progress. `TranscriptListener`
       callbacks run on the stream's thread with no lock held, so a slow listener delays only its own stream.

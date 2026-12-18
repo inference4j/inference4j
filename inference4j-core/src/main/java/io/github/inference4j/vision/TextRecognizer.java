@@ -25,10 +25,11 @@ import java.util.List;
 /**
  * Reads the text in an image of a single line, such as a crop produced from a {@link TextDetector} region.
  *
- * <p>Recognizers read one line at a time: they resize their input to a fixed height, so a whole page has to be
+ * <p>Recognizers read one line at a time: they resize their input to a fixed size, so a whole page has to be
  * split into lines first. {@link OcrPipeline} does that by combining a detector with a recognizer.
  *
  * @see PaddleTextRecognizer
+ * @see TrOcrRecognizer
  * @see OcrPipeline
  */
 public interface TextRecognizer extends InferenceTask<BufferedImage, RecognizedText> {

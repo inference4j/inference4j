@@ -313,7 +313,7 @@ We believe the Java AI ecosystem is stronger when tools do one thing well. infer
 | Classification | ResNet, EfficientNet | `ImageClassifier` |
 | Object Detection | YOLOv8, YOLO11, YOLO26 (AGPL-3.0); D-FINE, RT-DETRv2 (Apache-2.0) | `ObjectDetector` |
 | Text Detection | CRAFT, PP-OCRv6 | `TextDetector` |
-| OCR | PP-OCRv6 detection + recognition | `OcrPipeline`, `TextRecognizer` |
+| OCR | PP-OCRv6 detection + recognition, TrOCR (handwriting) | `OcrPipeline`, `TextRecognizer` |
 | Depth Estimation | Depth Anything V2 | `DepthEstimator` |
 | Promptable Segmentation | SAM 2.1 | `PromptableSegmenter` |
 
