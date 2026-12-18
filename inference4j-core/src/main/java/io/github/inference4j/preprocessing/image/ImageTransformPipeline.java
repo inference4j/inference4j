@@ -101,10 +101,11 @@ public class ImageTransformPipeline implements Preprocessor<BufferedImage, Tenso
         int w = image.getWidth();
         int h = image.getHeight();
         float[] data = new float[3 * h * w];
+        int[] pixels = ImagePixels.rgb(image);
 
         for (int y = 0; y < h; y++) {
             for (int x = 0; x < w; x++) {
-                int rgb = image.getRGB(x, y);
+                int rgb = pixels[y * w + x];
                 float r = ((rgb >> 16) & 0xFF) / 255f;
                 float g = ((rgb >> 8) & 0xFF) / 255f;
                 float b = (rgb & 0xFF) / 255f;
