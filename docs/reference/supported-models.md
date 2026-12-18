@@ -67,6 +67,10 @@ All supported models are hosted under the [`inference4j`](https://huggingface.co
 | Text Detection (lines) | `PaddleTextDetector.tiny()` | `inference4j/pp-ocrv6-tiny-det` | ~2 MB | `TextDetector` |
 | Text Recognition | `PaddleTextRecognizer.small()` | `inference4j/pp-ocrv6-small-rec` | ~21 MB | `TextRecognizer` |
 | Text Recognition | `PaddleTextRecognizer.tiny()` | `inference4j/pp-ocrv6-tiny-rec` | ~4.5 MB | `TextRecognizer` |
+| Text Recognition (handwriting, IAM data) | `TrOcrRecognizer.smallHandwritten()` | `inference4j/trocr-small-handwritten` | ~405 MB | `TextRecognizer` |
+| Text Recognition (handwriting, IAM data) | `TrOcrRecognizer.baseHandwritten()` | `inference4j/trocr-base-handwritten` | ~2.7 GB | `TextRecognizer` |
+| Text Recognition (receipts, SROIE data) | `TrOcrRecognizer.smallPrinted()` | `inference4j/trocr-small-printed` | ~405 MB | `TextRecognizer` |
+| Text Recognition (receipts, SROIE data) | `TrOcrRecognizer.basePrinted()` | `inference4j/trocr-base-printed` | ~2.7 GB | `TextRecognizer` |
 | OCR | `OcrPipeline` | Paddle detector + recognizer (small by default) | ~31 MB | `InferenceTask<BufferedImage, List<TextLine>>` |
 | Depth Estimation | `DepthAnythingEstimator` | `inference4j/depth-anything-v2-small` | ~95 MB | `DepthEstimator` |
 | Promptable Segmentation | `Sam2Segmenter` | `inference4j/sam2.1-hiera-tiny` | ~155 MB | `PromptableSegmenter` |
@@ -169,6 +173,7 @@ A comprehensive view of all supported models, organized by architecture:
 | CRAFT | N/A | `CraftTextDetector` | Text detection in images |
 | PP-OCRv6 (small / tiny) detection | N/A | `PaddleTextDetector` | Text line detection |
 | PP-OCRv6 (small / tiny) recognition | Character dictionary (`inference.yml`) | `PaddleTextRecognizer` | Text recognition (OCR) |
+| TrOCR (small / base; handwritten / printed) | SentencePiece Unigram (small), byte-level BPE (base) | `TrOcrRecognizer` | Handwriting recognition, English (MIT) |
 | Depth Anything V2 Small | N/A | `DepthAnythingEstimator` | Monocular depth estimation |
 | SAM 2.1 Hiera Tiny | N/A | `Sam2Segmenter` | Promptable segmentation (click or box → mask) |
 
@@ -213,8 +218,4 @@ See [Configuration](configuration.md) for all options.
 
 ## Planned models
 
-| Domain | Model | Status |
-|--------|-------|--------|
-| Text | TrOCR (handwriting recognition) | Planned ([#128](https://github.com/inference4j/inference4j/issues/128)) |
-
-See the [Roadmap](../roadmap.md) for details.
+See the [Roadmap](../roadmap.md).

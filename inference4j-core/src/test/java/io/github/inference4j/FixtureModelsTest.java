@@ -417,6 +417,65 @@ class FixtureModelsTest {
         }
     }
 
+    @Test
+    void trOcrEncoderReturnsTheImageMeanAsOnePosition() {
+        try (InferenceSession session = open("trocr-encoder")) {
+            assertThat(session.inputNames()).containsExactly("pixel_values");
+            assertThat(session.inputShape("pixel_values")).containsExactly(-1, 3, -1, -1);
+
+            float[] pixels = {1, 3, 2, 6, 0, 0};
+            Tensor hidden = session.run(Map.of("pixel_values", Tensor.fromFloats(pixels, new long[]{1, 3, 1, 2})))
+                    .get("last_hidden_state");
+
+            assertThat(hidden.shape()).containsExactly(1, 1, 1);
+            assertThat(hidden.toFloats()).containsExactly(2f);
+        }
+    }
+
+    @Test
+    void trOcrDecoderStepsByTheRoundedHiddenStatePlusTwo() {
+        try (InferenceSession session = open("trocr-decoder")) {
+            // No encoder_attention_mask: a vision encoder-decoder has nothing to mask
+            assertThat(session.inputNames()).containsExactly("input_ids", "encoder_hidden_states");
+
+            Map<String, Tensor> outputs = session.run(Map.of(
+                    "input_ids", Tensor.fromLongs(new long[]{2}, new long[]{1, 1}),
+                    "encoder_hidden_states", Tensor.fromFloats(new float[]{0.9f}, new long[]{1, 1, 1})));
+
+            // stride 3: 2 + 3 = 5
+            assertThat(outputs).containsOnlyKeys("logits", "present.0.decoder.key", "present.0.decoder.value",
+                    "present.0.encoder.key", "present.0.encoder.value");
+            assertThat(outputs.get("logits").shape()).containsExactly(1, 1, 8);
+            assertThat(outputs.get("logits").toFloats()).containsExactly(0f, 0f, 0f, 0f, 0f, 1f, 0f, 0f);
+            assertThat(outputs.get("present.0.encoder.key").shape()).containsExactly(1, 1, 1, 1);
+            assertThat(outputs.get("present.0.encoder.key").toFloats()).containsExactly(3f);
+            assertThat(outputs.get("present.0.decoder.key").shape()).containsExactly(1, 1, 1, 1);
+            assertThat(outputs.get("present.0.decoder.key").toFloats()).containsExactly(2f);
+        }
+    }
+
+    @Test
+    void trOcrDecoderWithPastPeaksAtTheNumberOfCachedTokens() {
+        try (InferenceSession session = open("trocr-decoder-with-past")) {
+            assertThat(session.inputNames()).containsExactly("input_ids",
+                    "past_key_values.0.decoder.key", "past_key_values.0.decoder.value",
+                    "past_key_values.0.encoder.key", "past_key_values.0.encoder.value");
+            Tensor stride = Tensor.fromFloats(new float[]{3f}, new long[]{1, 1, 1, 1});
+            Tensor seen = Tensor.fromFloats(new float[]{2f, 5f}, new long[]{1, 1, 2, 1});
+
+            Map<String, Tensor> outputs = session.run(Map.of(
+                    "input_ids", Tensor.fromLongs(new long[]{7}, new long[]{1, 1}),
+                    "past_key_values.0.decoder.key", seen, "past_key_values.0.decoder.value", seen,
+                    "past_key_values.0.encoder.key", stride, "past_key_values.0.encoder.value", stride));
+
+            // (7 + 3) mod 8 = 2, with the three tokens now cached as its logit
+            assertThat(outputs).containsOnlyKeys("logits", "present.0.decoder.key", "present.0.decoder.value");
+            assertThat(outputs.get("logits").toFloats()).containsExactly(0f, 0f, 3f, 0f, 0f, 0f, 0f, 0f);
+            assertThat(outputs.get("present.0.decoder.key").shape()).containsExactly(1, 1, 3, 1);
+            assertThat(outputs.get("present.0.decoder.key").toFloats()).containsExactly(2f, 5f, 7f);
+        }
+    }
+
     private InferenceSession open(String fixture) {
         return InferenceSession.create(TestModels.install(dir, fixture, fixture + ".onnx"));
     }

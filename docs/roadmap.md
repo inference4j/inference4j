@@ -279,6 +279,12 @@ and plain HuggingFace exports.
 - [ ] **Audio-in chat** — LFM2 / Phi-4-multimodal through `inference4j-genai` ([#89](https://github.com/inference4j/inference4j/issues/89))
 - [ ] **License-restricted LLMs** — Llama-3.2 and Gemma-3 through a user-supplied source ([#110](https://github.com/inference4j/inference4j/issues/110))
 
+## Since 0.15.0
+
+- [x] **Handwriting recognition** — `TrOcrRecognizer`: Microsoft's TrOCR (small and base, handwritten and printed)
+      as a `TextRecognizer` for `OcrPipeline`, matching `transformers` line for line on IAM handwriting. The
+      encoder-decoder engine now takes an image encoder ([#128](https://github.com/inference4j/inference4j/issues/128))
+
 ## Unscheduled
 
 - [ ] **More embedding models** — Qwen3-Embedding-0.6B (needs last-token pooling and a non-BERT input path) and
@@ -334,6 +340,7 @@ and plain HuggingFace exports.
 | Vision | Phi-3.5 Vision (captioning, VQA) | Done |
 | Vision | Additional ViT models | Beyond |
 | Vision | PaddleOCR recognizer + OCR Pipeline | 0.14.0 |
+| Vision | TrOCR (handwriting recognition) | Done |
 | Vision | RT-DETR / D-FINE (Apache-licensed detection) | 0.14.0 |
 | Vision | SAM 2.1 tiny (promptable segmentation) | 0.14.0 |
 | Vision | Qwen VL (vision-language) | 0.15.0 |
