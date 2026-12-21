@@ -15,14 +15,13 @@
  */
 package io.github.inference4j.model;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fasterxml.jackson.databind.node.ArrayNode;
-import com.fasterxml.jackson.databind.node.ObjectNode;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-
-import java.io.IOException;
+import tools.jackson.core.JacksonException;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.node.ArrayNode;
+import tools.jackson.databind.node.ObjectNode;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Instant;
@@ -50,10 +49,10 @@ record RepoState(String repoId, Instant checkedAt, String remoteCommit, List<Str
         try {
             JsonNode root = MAPPER.readTree(file.toFile());
             List<String> changed = new ArrayList<>();
-            root.path("remoteChangedFiles").forEach(n -> changed.add(n.asText()));
-            return new RepoState(root.path("repoId").asText(), Instant.parse(root.path("checkedAt").asText()),
-                    root.path("remoteCommit").asText(null), changed);
-        } catch (IOException | RuntimeException e) {
+            root.path("remoteChangedFiles").forEach(n -> changed.add(n.asString()));
+            return new RepoState(root.path("repoId").asString(), Instant.parse(root.path("checkedAt").asString()),
+                    root.path("remoteCommit").asString(null), changed);
+        } catch (JacksonException e) {
             logger.debug("Ignoring unreadable {}: {}", file, e.toString());
             return null;
         }

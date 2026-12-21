@@ -16,12 +16,11 @@
 
 package io.github.inference4j.audio;
 
-import com.fasterxml.jackson.databind.JsonNode;
 import io.github.inference4j.exception.ModelLoadException;
+import tools.jackson.databind.JsonNode;
 
 import java.util.ArrayList;
 import java.util.HashMap;
-import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -147,13 +146,11 @@ record StyleSpeechConfig(int sampleRate, Map<Integer, Long> vocab, long[] prefix
             throw new ModelLoadException("config.json has no vocab object");
         }
         Map<Integer, Long> vocab = new HashMap<>();
-        Iterator<Map.Entry<String, JsonNode>> fields = node.fields();
-        while (fields.hasNext()) {
-            Map.Entry<String, JsonNode> field = fields.next();
+        for (Map.Entry<String, JsonNode> field : node.properties()) {
             String symbol = field.getKey();
             if (symbol.codePointCount(0, symbol.length()) != 1 || !field.getValue().canConvertToLong()) {
                 throw new ModelLoadException("Invalid vocab entry in config.json: '" + symbol + "' -> "
-                        + field.getValue());
+                    + field.getValue());
             }
             vocab.put(symbol.codePointAt(0), field.getValue().asLong());
         }

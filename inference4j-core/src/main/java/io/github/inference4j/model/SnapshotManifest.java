@@ -15,13 +15,12 @@
  */
 package io.github.inference4j.model;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fasterxml.jackson.databind.node.ObjectNode;
+import tools.jackson.core.JacksonException;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.node.ObjectNode;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-
-import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Instant;
@@ -89,14 +88,18 @@ record SnapshotManifest(String commit, Instant createdAt, Map<String, Entry> fil
         try {
             JsonNode root = MAPPER.readTree(file.toFile());
             Map<String, Entry> files = new LinkedHashMap<>();
-            root.path("files").fields().forEachRemaining(e -> files.put(e.getKey(), new Entry(
-                    e.getValue().path("id").asText(null), e.getValue().path("lfs").asBoolean(),
-                    e.getValue().path("size").asLong())));
+
+            for (Map.Entry<String, JsonNode> e : root.path("files").properties()) {
+                files.put(e.getKey(), new Entry(
+                    e.getValue().path("id").asString(null), e.getValue().path("lfs").asBoolean(),
+                    e.getValue().path("size").asLong()));
+            }
+
             List<String> subdirectories = new ArrayList<>();
-            root.path("subdirectories").forEach(n -> subdirectories.add(n.asText()));
-            return new SnapshotManifest(root.path("commit").asText(null),
-                    Instant.parse(root.path("createdAt").asText()), files, new LinkedHashSet<>(subdirectories));
-        } catch (IOException | RuntimeException e) {
+            root.path("subdirectories").forEach(n -> subdirectories.add(n.asString()));
+            return new SnapshotManifest(root.path("commit").asString(null),
+                    Instant.parse(root.path("createdAt").asString()), files, new LinkedHashSet<>(subdirectories));
+        } catch (JacksonException e) {
             logger.debug("Ignoring unreadable {}: {}", file, e.toString());
             return null;
         }

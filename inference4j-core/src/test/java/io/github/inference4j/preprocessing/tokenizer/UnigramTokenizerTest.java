@@ -16,9 +16,10 @@
 
 package io.github.inference4j.preprocessing.tokenizer;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fasterxml.jackson.databind.node.ArrayNode;
-import com.fasterxml.jackson.databind.node.ObjectNode;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.node.ArrayNode;
+import tools.jackson.databind.node.ObjectNode;
 import io.github.inference4j.tokenizer.EncodedInput;
 import io.github.inference4j.tokenizer.TokenStream;
 import io.github.inference4j.tokenizer.TokenizerJsonParser;
@@ -254,9 +255,8 @@ class UnigramTokenizerTest {
 
 	private Path fixtureWith(java.util.function.Consumer<ObjectNode> edit) throws Exception {
 		ObjectMapper mapper = new ObjectMapper();
-		ObjectNode root = (ObjectNode) mapper.readTree(Objects.requireNonNull(
-				UnigramTokenizerTest.class.getResource("/test-unigram-tokenizer.json")));
-		edit.accept(root);
+        JsonNode root = mapper.readTree(UnigramTokenizerTest.class.getResourceAsStream("/test-unigram-tokenizer.json"));
+		edit.accept(root.asObject());
 		Path file = tempDir.resolve("tokenizer.json");
 		mapper.writeValue(file.toFile(), root);
 		return file;

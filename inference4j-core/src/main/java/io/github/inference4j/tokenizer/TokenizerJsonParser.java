@@ -16,16 +16,15 @@
 
 package io.github.inference4j.tokenizer;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import io.github.inference4j.exception.ModelSourceException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import tools.jackson.core.JacksonException;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
 
-import java.io.IOException;
 import java.nio.file.Path;
 import java.util.ArrayList;
-import java.util.Iterator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -92,9 +91,7 @@ public final class TokenizerJsonParser {
             Map<String, Integer> vocab = new LinkedHashMap<>();
             if (vocabNode.isObject()) {
                 // BPE format: {"token": id, ...}
-                Iterator<Map.Entry<String, JsonNode>> fields = vocabNode.fields();
-                while (fields.hasNext()) {
-                    Map.Entry<String, JsonNode> entry = fields.next();
+                for (Map.Entry<String, JsonNode> entry : vocabNode.properties()) {
                     vocab.put(entry.getKey(), entry.getValue().intValue());
                 }
             } else if (vocabNode.isArray()) {
@@ -102,8 +99,8 @@ public final class TokenizerJsonParser {
                 // The array index IS the token ID
                 for (int i = 0; i < vocabNode.size(); i++) {
                     JsonNode entry = vocabNode.get(i);
-                    if (entry.isArray() && entry.size() >= 1) {
-                        vocab.put(entry.get(0).textValue(), i);
+                    if (entry.isArray() && !entry.isEmpty()) {
+                        vocab.put(entry.get(0).stringValue(), i);
                     }
                 }
             } else {
@@ -116,10 +113,10 @@ public final class TokenizerJsonParser {
             List<String> merges = new ArrayList<>();
             if (mergesNode != null && mergesNode.isArray()) {
                 for (JsonNode merge : mergesNode) {
-                    if (merge.isTextual()) {
-                        merges.add(merge.textValue());
+                    if (merge.isString()) {
+                        merges.add(merge.stringValue());
                     } else if (merge.isArray() && merge.size() == 2) {
-                        merges.add(merge.get(0).textValue() + " " + merge.get(1).textValue());
+                        merges.add(merge.get(0).stringValue() + " " + merge.get(1).stringValue());
                     }
                 }
             }
@@ -136,14 +133,14 @@ public final class TokenizerJsonParser {
                     if (specialNode != null && specialNode.asBoolean()) {
                         JsonNode contentNode = tokenNode.get("content");
                         if (contentNode != null) {
-                            builder.addedToken(contentNode.textValue());
+                            builder.addedToken(contentNode.stringValue());
                         }
                     }
                 }
             }
 
             return builder;
-        } catch (IOException e) {
+        } catch (JacksonException e) {
             throw new ModelSourceException(
                     "Failed to parse tokenizer.json: " + e.getMessage(), e);
         }
@@ -172,7 +169,7 @@ public final class TokenizerJsonParser {
         if (node == null || node.isNull()) {
             return UnaryOperator.identity();
         }
-        String type = node.path("type").asText();
+        String type = node.path("type").asString();
         switch (type) {
             case "Sequence": {
                 List<UnaryOperator<String>> steps = new ArrayList<>();
@@ -196,15 +193,15 @@ public final class TokenizerJsonParser {
                         : text;
             }
             case "Precompiled": {
-                String charsmap = node.path("precompiled_charsmap").asText("");
+                String charsmap = node.path("precompiled_charsmap").asString("");
                 return charsmap.isEmpty() ? UnaryOperator.identity() : PrecompiledNormalizer.fromBase64(charsmap);
             }
             case "Replace": {
                 JsonNode pattern = node.path("pattern");
-                String content = node.path("content").asText();
+                String content = node.path("content").asString();
                 Pattern regex = pattern.has("Regex")
-                        ? Pattern.compile(pattern.get("Regex").asText())
-                        : Pattern.compile(Pattern.quote(pattern.path("String").asText()));
+                        ? Pattern.compile(pattern.get("Regex").asString())
+                        : Pattern.compile(Pattern.quote(pattern.path("String").asString()));
                 String replacement = Matcher.quoteReplacement(content);
                 return text -> regex.matcher(text).replaceAll(replacement);
             }
@@ -226,10 +223,10 @@ public final class TokenizerJsonParser {
             JsonNode added = new ObjectMapper().readTree(tokenizerJson.toFile()).path("added_tokens");
             Map<String, Integer> tokens = new LinkedHashMap<>();
             for (JsonNode token : added) {
-                tokens.put(token.path("content").asText(), token.path("id").asInt());
+                tokens.put(token.path("content").asString(), token.path("id").asInt());
             }
             return tokens;
-        } catch (IOException e) {
+        } catch (JacksonException e) {
             throw new ModelSourceException("Failed to parse tokenizer.json: " + e.getMessage(), e);
         }
     }
@@ -244,7 +241,7 @@ public final class TokenizerJsonParser {
     public static String modelType(Path tokenizerJson) {
         try {
             return new ObjectMapper().readTree(tokenizerJson.toFile()).path("model").path("type").asText();
-        } catch (IOException e) {
+        } catch (JacksonException e) {
             throw new ModelSourceException("Failed to parse tokenizer.json: " + e.getMessage(), e);
         }
     }
@@ -260,7 +257,7 @@ public final class TokenizerJsonParser {
         JsonNode post;
         try {
             post = new ObjectMapper().readTree(tokenizerJson.toFile()).path("post_processor");
-        } catch (IOException e) {
+        } catch (JacksonException e) {
             throw new ModelSourceException("Failed to parse tokenizer.json: " + e.getMessage(), e);
         }
         String type = post.path("type").asText();
@@ -296,7 +293,7 @@ public final class TokenizerJsonParser {
             if (piece.has("Sequence")) {
                 parts.add(new ArrayList<>());
             } else if (piece.has("SpecialToken")) {
-                String name = piece.get("SpecialToken").path("id").asText();
+                String name = piece.get("SpecialToken").path("id").asString();
                 for (JsonNode id : post.path("special_tokens").path(name).path("ids")) {
                     parts.get(parts.size() - 1).add(id.asLong());
                 }
@@ -360,14 +357,14 @@ public final class TokenizerJsonParser {
                     if (specialNode != null && specialNode.asBoolean()) {
                         JsonNode contentNode = tokenNode.get("content");
                         if (contentNode != null) {
-                            builder.addedToken(contentNode.textValue());
+                            builder.addedToken(contentNode.stringValue());
                         }
                     }
                 }
             }
 
             return builder;
-        } catch (IOException e) {
+        } catch (JacksonException e) {
             throw new ModelSourceException(
                     "Failed to parse tokenizer.json: " + e.getMessage(), e);
         }

@@ -21,10 +21,10 @@ import ai.onnxruntime.genai.GeneratorParams;
 import ai.onnxruntime.genai.Model;
 import ai.onnxruntime.genai.TokenizerStream;
 import ai.onnxruntime.genai.GenAIException;
-
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fasterxml.jackson.databind.node.ObjectNode;
+import tools.jackson.core.JacksonException;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.node.ObjectNode;
 
 import io.github.inference4j.exception.InferenceException;
 import io.github.inference4j.exception.ModelLoadException;
@@ -344,7 +344,7 @@ public abstract class AbstractGenerativeTask<I, O> implements GenerativeTask<I, 
                 return assembler.assemble(model, lease, modelFiles);
             } catch (GenAIException e) {
                 throw new ModelSourceException("Failed to load " + what + ": " + e.getMessage(), e);
-            } catch (IOException e) {
+            } catch (JacksonException e) {
                 throw new ModelLoadException("Failed to read " + modelFiles.file(GENAI_CONFIG) + ": "
                         + e.getMessage(), e);
             }
@@ -394,14 +394,12 @@ public abstract class AbstractGenerativeTask<I, O> implements GenerativeTask<I, 
         ObjectNode overlay = mapper.createObjectNode();
         if (intraOpThreads > 0) {
             ObjectNode model = overlay.putObject("model");
-            Iterator<Map.Entry<String, JsonNode>> fields = root.path("model").fields();
-            while (fields.hasNext()) {
-                Map.Entry<String, JsonNode> section = fields.next();
+            for (Map.Entry<String, JsonNode> section : root.path("model").properties()) {
                 // A section with a model file is an ONNX Runtime session
                 if (section.getValue().isObject() && section.getValue().has("filename")) {
                     model.putObject(section.getKey())
-                            .putObject("session_options")
-                            .put("intra_op_num_threads", intraOpThreads);
+                        .putObject("session_options")
+                        .put("intra_op_num_threads", intraOpThreads);
                 }
             }
         }

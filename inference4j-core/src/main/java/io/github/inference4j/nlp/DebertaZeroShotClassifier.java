@@ -16,7 +16,6 @@
 
 package io.github.inference4j.nlp;
 
-import com.fasterxml.jackson.databind.JsonNode;
 import io.github.inference4j.InferenceSession;
 import io.github.inference4j.Tensor;
 import io.github.inference4j.model.AbstractModelBuilder;
@@ -26,6 +25,7 @@ import io.github.inference4j.processing.WindowAggregation;
 import io.github.inference4j.tokenizer.SpecialTokens;
 import io.github.inference4j.tokenizer.Tokenizer;
 import io.github.inference4j.tokenizer.TokenizerJsonParser;
+import tools.jackson.databind.JsonNode;
 
 import java.nio.file.Path;
 import java.util.ArrayList;

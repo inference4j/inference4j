@@ -16,13 +16,13 @@
 
 package io.github.inference4j.audio;
 
-import com.fasterxml.jackson.databind.JsonNode;
 import io.github.inference4j.exception.ModelLoadException;
 import io.github.inference4j.model.AbstractModelBuilder;
 import io.github.inference4j.model.ModelFiles;
 import io.github.inference4j.phonemizer.EnglishPhonemizer;
 import io.github.inference4j.phonemizer.Phonemizer;
 import io.github.inference4j.preprocessing.audio.AudioData;
+import tools.jackson.databind.JsonNode;
 
 import java.util.ArrayList;
 import java.util.Iterator;
@@ -143,15 +143,13 @@ public final class KokoroSynthesizer implements SpeechSynthesizer {
             throw new ModelLoadException("Unsupported style_index '" + styleIndex + "' in config.json");
         }
         List<StyleSpeechConfig.VoiceFile> voices = new ArrayList<>();
-        Iterator<Map.Entry<String, JsonNode>> entries = StyleSpeechConfig.required(root, "voices").fields();
-        while (entries.hasNext()) {
-            Map.Entry<String, JsonNode> entry = entries.next();
+        for (Map.Entry<String, JsonNode> entry : StyleSpeechConfig.required(root, "voices").properties()) {
             String id = entry.getKey();
             JsonNode voice = entry.getValue();
             voices.add(new StyleSpeechConfig.VoiceFile(
-                    new Voice(id, name(id), description(voice), Locale.forLanguageTag(
-                            voice.path("language").asText("en-us"))),
-                    StyleSpeechConfig.required(voice, "file").asText()));
+                new Voice(id, name(id), description(voice), Locale.forLanguageTag(
+                    voice.path("language").asString("en-us"))),
+                StyleSpeechConfig.required(voice, "file").asString()));
         }
         return new StyleSpeechConfig(
                 sampleRate,
@@ -167,7 +165,7 @@ public final class KokoroSynthesizer implements SpeechSynthesizer {
                 (float) root.path("default_speed").asDouble(1.0),
                 new StyleSpeechConfig.PostProcessing(0, Float.NEGATIVE_INFINITY, Float.POSITIVE_INFINITY,
                         false, false, 0, 1, 0),
-                StyleSpeechConfig.required(root, "default_voice").asText(),
+                StyleSpeechConfig.required(root, "default_voice").asString(),
                 voices);
     }
 
@@ -184,10 +182,10 @@ public final class KokoroSynthesizer implements SpeechSynthesizer {
     private static String description(JsonNode voice) {
         List<String> parts = new ArrayList<>();
         if (voice.hasNonNull("gender")) {
-            parts.add(voice.get("gender").asText());
+            parts.add(voice.get("gender").asString());
         }
         if (voice.hasNonNull("grade")) {
-            parts.add("grade " + voice.get("grade").asText());
+            parts.add("grade " + voice.get("grade").asString());
         }
         return String.join(", ", parts);
     }
@@ -266,7 +264,7 @@ public final class KokoroSynthesizer implements SpeechSynthesizer {
             return load(id, required, files -> {
                 JsonNode root = files.json(CONFIG);
                 StyleSpeechConfig config = config(root).withChunkLimit(maxChunkPhonemes);
-                String alphabet = root.path("phoneme_alphabet").asText(MISAKI);
+                String alphabet = root.path("phoneme_alphabet").asString(MISAKI);
                 return new KokoroSynthesizer(StyleSpeechModel.assemble(files, config, phonemizer, () -> {
                     if (!MISAKI.equals(alphabet)) {
                         throw new ModelLoadException("Model " + id + " expects '" + alphabet
