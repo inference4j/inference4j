@@ -19,8 +19,13 @@ package io.github.inference4j.preprocessing.image;
 import org.junit.jupiter.api.Test;
 
 import javax.imageio.ImageIO;
+import java.awt.Transparency;
+import java.awt.color.ColorSpace;
 import java.awt.image.BufferedImage;
+import java.awt.image.ComponentColorModel;
+import java.awt.image.DataBuffer;
 import java.awt.image.IndexColorModel;
+import java.awt.image.WritableRaster;
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
@@ -90,6 +95,45 @@ class ImagePixelsTest {
         indexed.getRaster().setSamples(0, 0, 4, 1, 0, new int[]{0, 1, 2, 3});
 
         assertThat(rgb(indexed)).containsExactly(0x000000, 0x404040, 0xC8C8C8, 0xFFFFFF);
+    }
+
+    @Test
+    void subEightBitGrayscaleIsSpreadAcrossByteRange() {
+        ColorSpace graySpace = ColorSpace.getInstance(ColorSpace.CS_GRAY);
+        ComponentColorModel model = new ComponentColorModel(
+                graySpace, new int[]{4}, false, false, Transparency.OPAQUE, DataBuffer.TYPE_BYTE);
+        WritableRaster raster = model.createCompatibleWritableRaster(4, 1);
+        raster.setSamples(0, 0, 4, 1, 0, new int[]{0, 5, 10, 15});
+        BufferedImage gray = new BufferedImage(model, raster, false, null);
+
+        assertThat(rgb(gray)).containsExactly(0x000000, 0x555555, 0xAAAAAA, 0xFFFFFF);
+    }
+
+    @Test
+    void floatingPointGrayscaleFallsBackToGetRgb() {
+        ColorSpace graySpace = ColorSpace.getInstance(ColorSpace.CS_GRAY);
+
+        ComponentColorModel floatModel = new ComponentColorModel(
+                graySpace, false, false, Transparency.OPAQUE, DataBuffer.TYPE_FLOAT);
+        WritableRaster floatRaster = floatModel.createCompatibleWritableRaster(2, 1);
+        floatRaster.setSample(0, 0, 0, 0.25f);
+        floatRaster.setSample(1, 0, 0, 0.75f);
+        BufferedImage floatGray = new BufferedImage(floatModel, floatRaster, false, null);
+
+        assertThat(ImagePixels.rgb(floatGray))
+                .containsExactly(floatGray.getRGB(0, 0, 2, 1, null, 0, 2));
+        assertThat(rgb(floatGray)).doesNotContain(0);
+
+        ComponentColorModel doubleModel = new ComponentColorModel(
+                graySpace, false, false, Transparency.OPAQUE, DataBuffer.TYPE_DOUBLE);
+        WritableRaster doubleRaster = doubleModel.createCompatibleWritableRaster(2, 1);
+        doubleRaster.setSample(0, 0, 0, 0.25);
+        doubleRaster.setSample(1, 0, 0, 0.75);
+        BufferedImage doubleGray = new BufferedImage(doubleModel, doubleRaster, false, null);
+
+        assertThat(ImagePixels.rgb(doubleGray))
+                .containsExactly(doubleGray.getRGB(0, 0, 2, 1, null, 0, 2));
+        assertThat(rgb(doubleGray)).doesNotContain(0);
     }
 
     /** The pixels without their alpha bits. */

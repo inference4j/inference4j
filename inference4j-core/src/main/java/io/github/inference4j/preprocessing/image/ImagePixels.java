@@ -20,6 +20,7 @@ import java.awt.color.ColorSpace;
 import java.awt.image.BufferedImage;
 import java.awt.image.ColorModel;
 import java.awt.image.ComponentColorModel;
+import java.awt.image.DataBuffer;
 import java.awt.image.Raster;
 
 /**
@@ -56,14 +57,20 @@ public final class ImagePixels {
         for (int i = 0; i < levels.length; i++) {
             // 16-bit levels keep their high byte, as OpenCV reads them; fewer than 8 bits are spread over 0-255
             int level = bits >= 8 ? levels[i] >>> (bits - 8) : levels[i] * 255 / ((1 << bits) - 1);
+            level = Math.min(255, Math.max(0, level));
             pixels[i] = 0xFF000000 | (level << 16) | (level << 8) | level;
         }
         return pixels;
     }
 
-    /** Whether the image stores gray levels rather than colors or palette indexes. */
+    /** Whether the image stores unsigned integer gray levels rather than colors, floats or palette indexes. */
     private static boolean isGrayscale(BufferedImage image) {
         ColorModel model = image.getColorModel();
-        return model instanceof ComponentColorModel && model.getColorSpace().getType() == ColorSpace.TYPE_GRAY;
+        if (!(model instanceof ComponentColorModel)
+                || model.getColorSpace().getType() != ColorSpace.TYPE_GRAY) {
+            return false;
+        }
+        int transferType = model.getTransferType();
+        return transferType == DataBuffer.TYPE_BYTE || transferType == DataBuffer.TYPE_USHORT;
     }
 }
