@@ -16,13 +16,13 @@
 
 package io.github.inference4j.audio;
 
-import com.fasterxml.jackson.databind.JsonNode;
 import io.github.inference4j.exception.ModelLoadException;
 import io.github.inference4j.model.AbstractModelBuilder;
 import io.github.inference4j.model.ModelFiles;
 import io.github.inference4j.phonemizer.EnglishPhonemizer;
 import io.github.inference4j.phonemizer.Phonemizer;
 import io.github.inference4j.preprocessing.audio.AudioData;
+import tools.jackson.databind.JsonNode;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -115,12 +115,12 @@ public final class KittenSynthesizer implements SpeechSynthesizer {
         Locale locale = locale(root);
         List<StyleSpeechConfig.VoiceFile> voices = new ArrayList<>();
         for (JsonNode voice : StyleSpeechConfig.required(root, "voices")) {
-            String id = StyleSpeechConfig.required(voice, "id").asText();
+            String id = StyleSpeechConfig.required(voice, "id").asString();
             voices.add(new StyleSpeechConfig.VoiceFile(
-                    new Voice(id, voice.path("name").asText(id), voice.path("description").asText(""), locale),
-                    StyleSpeechConfig.required(voice, "file").asText()));
+                    new Voice(id, voice.path("name").asString(id), voice.path("description").asString(""), locale),
+                StyleSpeechConfig.required(voice, "file").asString()));
         }
-        boolean drop = "drop".equals(framing.path("unknown_symbols").asText("drop"));
+        boolean drop = "drop".equals(framing.path("unknown_symbols").asString("drop"));
         return new StyleSpeechConfig(
                 sampleRate,
                 StyleSpeechConfig.vocab(root.get("vocab")),
@@ -128,7 +128,7 @@ public final class KittenSynthesizer implements SpeechSynthesizer {
                 StyleSpeechConfig.ids(framing.get("suffix_ids"), "framing.suffix_ids"),
                 drop,
                 StyleSpeechConfig.required(framing, "max_phonemes_per_chunk").asInt(),
-                Pattern.compile(StyleSpeechConfig.required(framing, "sentence_split_regex").asText()),
+                Pattern.compile(StyleSpeechConfig.required(framing, "sentence_split_regex").asString()),
                 StyleSpeechConfig.required(root, "style.rows").asInt(),
                 StyleSpeechConfig.required(root, "style.dim").asInt(),
                 StyleSpeechConfig.StyleRow.TOKENS_MINUS_ONE,
@@ -142,17 +142,17 @@ public final class KittenSynthesizer implements SpeechSynthesizer {
                         post.path("fade_max_samples").asInt(0),
                         post.path("fade_length_divisor").asInt(1),
                         (int) (post.path("chunk_gap_seconds").asDouble(0) * sampleRate)),
-                StyleSpeechConfig.required(root, "default_voice").asText(),
+            StyleSpeechConfig.required(root, "default_voice").asString(),
                 voices);
     }
 
     /** {@code en-US} for the misaki US phonemizer, otherwise the config's language. */
     private static Locale locale(JsonNode root) {
-        String phonemizer = root.path("phonemizer").asText("");
+        String phonemizer = root.path("phonemizer").asString("");
         if (phonemizer.startsWith("misaki-")) {
             return Locale.forLanguageTag(phonemizer.substring("misaki-".length()));
         }
-        return Locale.forLanguageTag(root.path("language").asText("en"));
+        return Locale.forLanguageTag(root.path("language").asString("en"));
     }
 
     /** Builder for {@link KittenSynthesizer}. */
@@ -229,7 +229,7 @@ public final class KittenSynthesizer implements SpeechSynthesizer {
             return load(id, required, files -> {
                 JsonNode root = files.json(CONFIG);
                 StyleSpeechConfig config = config(root).withChunkLimit(maxChunkPhonemes);
-                String phonemes = root.path("phonemizer").asText(ENGLISH_PHONEMIZER);
+                String phonemes = root.path("phonemizer").asString(ENGLISH_PHONEMIZER);
                 return new KittenSynthesizer(StyleSpeechModel.assemble(files, config, phonemizer, () -> {
                     if (!ENGLISH_PHONEMIZER.equals(phonemes)) {
                         throw new ModelLoadException("Model " + id + " expects '" + phonemes

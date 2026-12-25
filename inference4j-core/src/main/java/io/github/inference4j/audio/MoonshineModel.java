@@ -22,12 +22,12 @@
 
 package io.github.inference4j.audio;
 
-import com.fasterxml.jackson.databind.JsonNode;
 import io.github.inference4j.InferenceSession;
 import io.github.inference4j.NativeTensors;
 import io.github.inference4j.Tensor;
 import io.github.inference4j.exception.ModelLoadException;
 import io.github.inference4j.model.ModelFiles;
+import tools.jackson.databind.JsonNode;
 
 import java.util.ArrayList;
 import java.util.Arrays;

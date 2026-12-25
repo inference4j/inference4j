@@ -16,13 +16,12 @@
 
 package io.github.inference4j.preprocessing.text;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import io.github.inference4j.exception.ModelSourceException;
+import tools.jackson.core.JacksonException;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
 
-import java.io.IOException;
 import java.nio.file.Path;
-import java.util.Iterator;
 import java.util.LinkedHashMap;
 import java.util.Map;
 
@@ -63,7 +62,7 @@ public final class ModelConfig {
         try {
             JsonNode root = MAPPER.readTree(path.toFile());
             return fromJsonNode(root);
-        } catch (IOException e) {
+        } catch (JacksonException e) {
             throw new ModelSourceException("Failed to read config file: " + path, e);
         }
     }
@@ -133,7 +132,7 @@ public final class ModelConfig {
         try {
             JsonNode root = MAPPER.readTree(json);
             return fromJsonNode(root);
-        } catch (IOException e) {
+        } catch (JacksonException e) {
             throw new ModelSourceException("Failed to parse config JSON", e);
         }
     }
@@ -142,17 +141,15 @@ public final class ModelConfig {
         Map<Integer, String> id2label = new LinkedHashMap<>();
         JsonNode id2labelNode = root.get("id2label");
         if (id2labelNode != null && id2labelNode.isObject()) {
-            Iterator<Map.Entry<String, JsonNode>> fields = id2labelNode.fields();
-            while (fields.hasNext()) {
-                Map.Entry<String, JsonNode> entry = fields.next();
-                id2label.put(Integer.parseInt(entry.getKey()), entry.getValue().asText());
+            for (Map.Entry<String, JsonNode> entry : id2labelNode.properties()) {
+                id2label.put(Integer.parseInt(entry.getKey()), entry.getValue().asString());
             }
         }
 
         String problemType = null;
         JsonNode problemTypeNode = root.get("problem_type");
-        if (problemTypeNode != null && problemTypeNode.isTextual()) {
-            problemType = problemTypeNode.asText();
+        if (problemTypeNode != null && problemTypeNode.isString()) {
+            problemType = problemTypeNode.asString();
         }
 
         return new ModelConfig(id2label, problemType);

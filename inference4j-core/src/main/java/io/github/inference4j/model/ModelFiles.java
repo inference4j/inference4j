@@ -15,15 +15,14 @@
  */
 package io.github.inference4j.model;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import io.github.inference4j.InferenceSession;
 import io.github.inference4j.exception.InferenceException;
 import io.github.inference4j.exception.ModelLoadException;
 import io.github.inference4j.exception.ModelSourceException;
 import io.github.inference4j.session.SessionConfigurer;
-
-import java.io.IOException;
+import tools.jackson.core.JacksonException;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
@@ -194,7 +193,7 @@ public final class ModelFiles implements AutoCloseable {
         Path file = require(name);
         try {
             return MAPPER.readTree(file.toFile());
-        } catch (IOException e) {
+        } catch (JacksonException e) {
             throw new ModelLoadException("Failed to read " + file + ": " + e.getMessage(), e);
         }
     }

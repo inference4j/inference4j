@@ -2,7 +2,7 @@ description = 'Low-level ONNX Runtime abstractions for inference4j'
 
 dependencies {
     api 'com.microsoft.onnxruntime:onnxruntime:1.28.0'
-    implementation 'com.fasterxml.jackson.core:jackson-databind:2.18.3'
+    implementation 'tools.jackson.core:jackson-databind:3.3.1'
 
     // Tests assert on log output through Logback's ListAppender
     testImplementation 'ch.qos.logback:logback-classic:1.5.18'

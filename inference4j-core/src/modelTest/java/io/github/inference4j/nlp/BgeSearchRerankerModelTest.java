@@ -16,8 +16,8 @@
 
 package io.github.inference4j.nlp;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
 import io.github.inference4j.model.HuggingFaceModelSource;
 import io.github.inference4j.model.ResolvedModel;
 import io.github.inference4j.tokenizer.SpecialTokens;

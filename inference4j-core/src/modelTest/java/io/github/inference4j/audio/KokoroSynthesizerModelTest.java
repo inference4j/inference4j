@@ -16,8 +16,8 @@
 
 package io.github.inference4j.audio;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
 import io.github.inference4j.model.HuggingFaceModelSource;
 import io.github.inference4j.phonemizer.Phonemizer;
 import io.github.inference4j.preprocessing.audio.AudioData;
@@ -79,8 +79,8 @@ class KokoroSynthesizerModelTest {
         Path config = HuggingFaceModelSource.defaultInstance().resolve(MODEL, List.of("config.json"))
                 .resolve("config.json");
         vocab = new HashMap<>();
-        MAPPER.readTree(config.toFile()).get("vocab").fields()
-                .forEachRemaining(e -> vocab.put(e.getKey().codePointAt(0), e.getValue().asLong()));
+        MAPPER.readTree(config.toFile()).get("vocab").properties()
+                .forEach(e -> vocab.put(e.getKey().codePointAt(0), e.getValue().asLong()));
     }
 
     @AfterAll

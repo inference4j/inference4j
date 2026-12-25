@@ -5,7 +5,7 @@ dependencies {
     // api: the public API exposes core types (Transcription, SpeechRecognizer, ModelSource, GenerationResult)
     api project(':inference4j-core')
     // Reads genai_config.json to cap the threads of each session
-    implementation 'com.fasterxml.jackson.core:jackson-databind:2.18.3'
+    implementation 'tools.jackson.core:jackson-databind:3.3.1'
     runtimeOnly 'org.slf4j:slf4j-nop:2.0.16'
 }
 

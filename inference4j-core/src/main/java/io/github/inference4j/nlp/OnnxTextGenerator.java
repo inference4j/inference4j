@@ -16,7 +16,7 @@
 
 package io.github.inference4j.nlp;
 
-import com.fasterxml.jackson.databind.JsonNode;
+import tools.jackson.databind.JsonNode;
 import io.github.inference4j.exception.ModelLoadException;
 import io.github.inference4j.generation.ChatTemplate;
 import io.github.inference4j.generation.GenerationEngine;

@@ -15,16 +15,15 @@
  */
 package io.github.inference4j.phonemizer;
 
-import com.fasterxml.jackson.databind.JsonNode;
 import io.github.inference4j.exception.InferenceException;
 import io.github.inference4j.exception.ModelLoadException;
 import io.github.inference4j.generation.EncoderDecoderSession;
 import io.github.inference4j.model.AbstractModelBuilder;
 import io.github.inference4j.model.ModelFiles;
+import tools.jackson.databind.JsonNode;
 
 import java.util.ArrayList;
 import java.util.HashMap;
-import java.util.Iterator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -258,16 +257,14 @@ public final class EnglishPhonemizer implements Phonemizer, AutoCloseable {
 
         private static Map<String, Object> golds(JsonNode root) {
             Map<String, Object> golds = new HashMap<>(root.size() * 2);
-            Iterator<Map.Entry<String, JsonNode>> fields = root.fields();
-            while (fields.hasNext()) {
-                Map.Entry<String, JsonNode> field = fields.next();
+            for (Map.Entry<String, JsonNode> field : root.properties()) {
                 JsonNode value = field.getValue();
-                if (value.isTextual()) {
-                    golds.put(field.getKey(), value.asText());
+                if (value.isString()) {
+                    golds.put(field.getKey(), value.asString());
                 } else if (value.isObject()) {
                     Map<String, String> readings = new HashMap<>();
-                    value.fields().forEachRemaining(r -> readings.put(r.getKey(),
-                            r.getValue().isNull() ? null : r.getValue().asText()));
+                    value.properties().forEach(r -> readings.put(r.getKey(),
+                        r.getValue().isNull() ? null : r.getValue().asString()));
                     if (!readings.containsKey("DEFAULT")) {
                         throw new ModelLoadException("us_gold.json: no DEFAULT reading for " + field.getKey());
                     }
@@ -279,20 +276,19 @@ public final class EnglishPhonemizer implements Phonemizer, AutoCloseable {
 
         private static Map<String, String> strings(JsonNode root) {
             Map<String, String> map = new HashMap<>(root.size() * 2);
-            root.fields().forEachRemaining(f -> {
-                if (f.getValue().isTextual()) {
-                    map.put(f.getKey(), f.getValue().asText());
-                }
-            });
+            root.properties()
+                .stream()
+                .filter(f -> f.getValue().isString())
+                .forEach(f -> map.put(f.getKey(), f.getValue().asString()));
             return map;
         }
 
         private static String requiredText(JsonNode config, String field) {
             JsonNode node = config.get(field);
-            if (node == null || !node.isTextual()) {
+            if (node == null || !node.isString()) {
                 throw new ModelLoadException("config.json missing " + field);
             }
-            return node.asText();
+            return node.asString();
         }
 
         private static int requiredInt(JsonNode config, String field) {

@@ -16,10 +16,11 @@
 
 package io.github.inference4j.tokenizer;
 
-import com.fasterxml.jackson.core.type.TypeReference;
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import io.github.inference4j.exception.ModelSourceException;
+import tools.jackson.core.JacksonException;
+import tools.jackson.core.type.TypeReference;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
 
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
@@ -361,7 +362,7 @@ public class BpeTokenizer implements Tokenizer {
         try {
             ObjectMapper mapper = new ObjectMapper();
             return mapper.readValue(vocabJson.toFile(), new TypeReference<>() {});
-        } catch (IOException e) {
+        } catch (JacksonException e) {
             throw new ModelSourceException(
                     "Failed to load BPE vocabulary: " + e.getMessage(), e);
         }
@@ -392,6 +393,8 @@ public class BpeTokenizer implements Tokenizer {
     record Pair(String first, String second) {}
 
     public static class Builder {
+
+        private static final ObjectMapper OBJECT_MAPPER = new ObjectMapper();
 
         final Map<String, Integer> vocab;
         final Map<Pair, Integer> mergeRanks;
@@ -470,14 +473,14 @@ public class BpeTokenizer implements Tokenizer {
                 return this;
             }
             try {
-                JsonNode decoder = new ObjectMapper().readTree(tokenizerConfig.toFile()).path("added_tokens_decoder");
-                decoder.fields().forEachRemaining(entry -> {
+                JsonNode decoder = OBJECT_MAPPER.readTree(tokenizerConfig.toFile()).path("added_tokens_decoder");
+                decoder.properties().forEach(entry -> {
                     // Only special tokens: decoding drops them, as HuggingFace's skip_special_tokens does
                     if (entry.getValue().path("special").asBoolean(false)) {
                         addedToken(entry.getValue().path("content").asText(), Integer.parseInt(entry.getKey()));
                     }
                 });
-            } catch (IOException | NumberFormatException e) {
+            } catch (JacksonException | NumberFormatException e) {
                 throw new ModelSourceException("Failed to read added tokens from " + tokenizerConfig + ": "
                         + e.getMessage(), e);
             }
