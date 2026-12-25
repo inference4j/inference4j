@@ -242,6 +242,7 @@ Postprocessor<InferenceContext<BufferedImage>, List<Classification>> postprocess
 | Utility | Package | Purpose |
 |---------|---------|---------|
 | `ImageTransformPipeline` | `io.github.inference4j.preprocessing.image` | BufferedImage → Tensor with resize, normalize, layout |
+| `ImagePixels` | `io.github.inference4j.preprocessing.image` | Read packed RGB pixels from a `BufferedImage` without `getRGB` lightening grayscale images |
 | `WordPieceTokenizer` | `io.github.inference4j.tokenizer` | Text → token IDs (BERT-family models) |
 | `BpeTokenizer` | `io.github.inference4j.tokenizer` | Byte-level BPE for CLIP/GPT-2 family |
 | `MathOps` | `io.github.inference4j.processing` | `softmax`, `sigmoid`, `topK`, `nms`, `ctcGreedyDecode`, `cxcywh2xyxy` |

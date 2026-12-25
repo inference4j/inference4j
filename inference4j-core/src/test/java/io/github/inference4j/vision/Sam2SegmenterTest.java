@@ -62,6 +62,20 @@ class Sam2SegmenterTest {
     }
 
     @Test
+    void imageToTensorReadsGrayscaleLevelsAsStored() {
+        BufferedImage gray = new BufferedImage(4, 4, BufferedImage.TYPE_BYTE_GRAY);
+        for (int y = 0; y < 4; y++) {
+            for (int x = 0; x < 4; x++) {
+                gray.getRaster().setSample(x, y, 0, 64);
+            }
+        }
+
+        float[] data = Sam2Segmenter.imageToTensor(gray).toFloats();
+
+        assertThat(data[0]).isCloseTo((64 / 255f - 0.485f) / 0.229f, within(1e-5f));
+    }
+
+    @Test
     void promptTensorsScalePointsIntoModelSpace() {
         Prompt prompt = Prompt.point(100, 50).withBackground(200, 25);
 

@@ -96,6 +96,20 @@ class ImageTransformPipelineTest {
     }
 
     @Test
+    void transform_readsGrayscaleLevelsAsStored() {
+        BufferedImage gray = new BufferedImage(2, 2, BufferedImage.TYPE_BYTE_GRAY);
+        gray.getRaster().setSamples(0, 0, 2, 2, 0, new int[]{64, 64, 64, 64});
+        ImageTransformPipeline pipeline = ImageTransformPipeline.builder()
+                .mean(new float[]{0f, 0f, 0f})
+                .std(new float[]{1f, 1f, 1f})
+                .build();
+
+        float[] data = pipeline.transform(gray).toFloats();
+
+        assertThat(data).containsOnly(64 / 255f);
+    }
+
+    @Test
     void imagenetPreset_producesCorrectShape() {
         io.github.inference4j.preprocessing.image.ImageTransformPipeline pipeline = io.github.inference4j.preprocessing.image.ImageTransformPipeline.imagenet(224);
         BufferedImage image = createTestImage(300, 400);
