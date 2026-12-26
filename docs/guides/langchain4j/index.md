@@ -85,11 +85,11 @@ Add the adapter module next to the LangChain4j dependencies. It includes `infere
     change in a later LangChain4j release.
 
 !!! warning "ONNX Runtime version"
-    inference4j requires ONNX Runtime 1.28.0. LangChain4j's in-process modules (`langchain4j-embeddings-*`,
+    inference4j requires ONNX Runtime 1.32.0. LangChain4j's in-process modules (`langchain4j-embeddings-*`,
     `langchain4j-onnx-scoring`, and `langchain4j-easy-rag`, which includes an embedding module) declare ONNX
-    Runtime 1.23.2. When both are on the classpath, make sure the build resolves 1.28.0: Gradle selects the newer
+    Runtime 1.23.2. When both are on the classpath, make sure the build resolves 1.32.0: Gradle selects the newer
     version, Maven selects the version declared closest to the project. LangChain4j's ONNX modules are not tested
-    with 1.28.0.
+    with 1.32.0.
 
 ## Quick start
 
