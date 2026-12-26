@@ -1,7 +1,11 @@
 description = 'Autoregressive generation wrappers for inference4j via onnxruntime-genai'
 
 dependencies {
-    api 'io.github.inference4j:onnxruntime-genai:0.17.0'
+    // The genai POM declares ONNX Runtime 1.28.0; excluding it leaves core's version as the only one, which Maven
+    // would otherwise not pick (both paths have the same depth and Maven takes the first declared)
+    api('io.github.inference4j:onnxruntime-genai:0.17.0') {
+        exclude group: 'com.microsoft.onnxruntime', module: 'onnxruntime'
+    }
     // api: the public API exposes core types (Transcription, SpeechRecognizer, ModelSource, GenerationResult)
     api project(':inference4j-core')
     // Reads genai_config.json to cap the threads of each session

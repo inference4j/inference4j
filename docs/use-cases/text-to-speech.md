@@ -27,11 +27,11 @@ the [model cache](../guides/model-loading.md).
 | Wrapper | Model | Size | Voices | Output | Real-time factor* |
 |---------|-------|------|--------|--------|-------------------|
 | `KittenSynthesizer` (`nano()`, default) | [Kitten TTS 2 nano](https://huggingface.co/inference4j/kitten-tts-2-nano-en) | 17 MB | 10 | Slightly different on every call | ~0.028 |
-| `KokoroSynthesizer` | [Kokoro 82M v1.0](https://huggingface.co/inference4j/kokoro-82m-v1.0), 8-bit weights | 92 MB | 28 | Deterministic | ~0.38 |
+| `KokoroSynthesizer` | [Kokoro 82M v1.0](https://huggingface.co/inference4j/kokoro-82m-v1.0), 8-bit weights | 92 MB | 28 | Deterministic | ~0.075 |
 
 \*Synthesis time divided by the length of the audio, measured with inference4j on an Apple Silicon (M-series)
-laptop CPU with ONNX Runtime 1.28 and four intra-op threads. Lower is faster: 0.028 is about 35 times faster than
-real time, 0.38 about 2.6 times.
+laptop CPU with ONNX Runtime 1.32 and four intra-op threads. Lower is faster: 0.028 is about 35 times faster than
+real time, 0.075 about 13 times.
 
 - **Kitten TTS 2 nano** is small and fast. Its decoder adds random noise, so the same text gives slightly different
   audio on every call.
