@@ -36,6 +36,9 @@ import java.util.Set;
  * and subsequent steps use {@code decoder_with_past_model.onnx} with cached
  * key/value tensors to avoid redundant computation.
  *
+ * <p>The encoder usually reads token IDs, but {@link #prefill(Map)} takes any encoder input, such as
+ * the {@code pixel_values} of a vision encoder-decoder (TrOCR), and decoding is the same from there.
+ *
  * <p>Two types of KV cache are maintained:
  * <ul>
  *   <li><b>Self-attention cache</b> ({@code past_key_values.N.decoder.key/value}) —
@@ -65,7 +68,7 @@ public class EncoderDecoderSession implements GenerativeSession {
     private NativeTensors firstStep = NativeTensors.empty();
     private NativeTensors crossAttentionCache = NativeTensors.empty();
     private NativeTensors selfAttentionCache = NativeTensors.empty();
-    private Tensor encoderAttentionMask;
+    private Tensor encoderAttentionMask;   // null when the encoder input has no padding to mask
     private int sequenceLength;
 
     /**
@@ -104,24 +107,39 @@ public class EncoderDecoderSession implements GenerativeSession {
 
     @Override
     public ForwardResult prefill(long[] tokenIds) {
-        releaseCaches();
         int srcLen = tokenIds.length;
+        Tensor attentionMask = Tensor.fromLongs(ones(srcLen), new long[]{1, srcLen});
 
         Map<String, Tensor> encoderInputs = new LinkedHashMap<>();
         encoderInputs.put("input_ids", Tensor.fromLongs(tokenIds, new long[]{1, srcLen}));
-        this.encoderAttentionMask = Tensor.fromLongs(ones(srcLen), new long[]{1, srcLen});
-        encoderInputs.put("attention_mask", this.encoderAttentionMask);
+        encoderInputs.put("attention_mask", attentionMask);
+        return start(encoderInputs, attentionMask);
+    }
 
-        Map<String, Tensor> decoderInputs = new LinkedHashMap<>();
-        decoderInputs.put("input_ids",
-                Tensor.fromLongs(new long[]{decoderStartTokenId}, new long[]{1, 1}));
-        decoderInputs.put("encoder_attention_mask", this.encoderAttentionMask);
+    /**
+     * Starts a generation from encoder inputs other than token IDs: an image's {@code pixel_values} for a
+     * vision encoder-decoder such as TrOCR. The inputs reach the encoder as they are.
+     *
+     * <p>Such an input has no padding, so nothing is masked: the decoders of these models have no
+     * {@code encoder_attention_mask} input, and none is passed.
+     *
+     * @param encoderInputs the encoder's inputs by name, for a batch of one
+     * @return the logits of the first decoder step
+     */
+    public ForwardResult prefill(Map<String, Tensor> encoderInputs) {
+        return start(encoderInputs, null);
+    }
+
+    /** Runs the encoder and the first decoder step; {@code attentionMask} is {@code null} when nothing is masked. */
+    private ForwardResult start(Map<String, Tensor> encoderInputs, Tensor attentionMask) {
+        releaseCaches();
+        this.encoderAttentionMask = attentionMask;
 
         NativeTensors step;
         try (NativeTensors encoderOutputs = encoderSession.runNative(
                 encoderInputs, Set.of("last_hidden_state"), NativeTensors.empty())) {
             NativeTensors hiddenStates = encoderOutputs.rename(name -> "encoder_hidden_states");
-            step = decoderSession.runNative(decoderInputs, null, hiddenStates);
+            step = decoderSession.runNative(decoderInputs(decoderStartTokenId), null, hiddenStates);
         }
 
         float[] logits = lastLogits(step);
@@ -135,12 +153,8 @@ public class EncoderDecoderSession implements GenerativeSession {
 
     @Override
     public ForwardResult decode(long tokenId) {
-        Map<String, Tensor> inputs = new LinkedHashMap<>();
-        inputs.put("input_ids", Tensor.fromLongs(new long[]{tokenId}, new long[]{1, 1}));
-        inputs.put("encoder_attention_mask", this.encoderAttentionMask);
-
         NativeTensors step = decoderWithPastSession.runNative(
-                inputs, decodeOutputNames, crossAttentionCache, selfAttentionCache);
+                decoderInputs(tokenId), decodeOutputNames, crossAttentionCache, selfAttentionCache);
         float[] logits = lastLogits(step);
 
         NativeTensors previous = this.selfAttentionCache;
@@ -181,6 +195,16 @@ public class EncoderDecoderSession implements GenerativeSession {
         firstStep = NativeTensors.empty();
         encoderAttentionMask = null;
         sequenceLength = 0;
+    }
+
+    /** One token for the decoder, with the encoder attention mask when the encoder input has one. */
+    private Map<String, Tensor> decoderInputs(long tokenId) {
+        Map<String, Tensor> inputs = new LinkedHashMap<>();
+        inputs.put("input_ids", Tensor.fromLongs(new long[]{tokenId}, new long[]{1, 1}));
+        if (encoderAttentionMask != null) {
+            inputs.put("encoder_attention_mask", encoderAttentionMask);
+        }
+        return inputs;
     }
 
     /** The logits of the step's last position: the only output copied into Java. */

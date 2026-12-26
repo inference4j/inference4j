@@ -36,6 +36,7 @@ public class AllExamplesRunner {
 		examples.put("ImageClassificationExample", ImageClassificationExample::main);
 		examples.put("ObjectDetectionExample", ObjectDetectionExample::main);
 		examples.put("CraftTextDetectionExample", CraftTextDetectionExample::main);
+		examples.put("HandwritingRecognitionExample", HandwritingRecognitionExample::main);
 		examples.put("TextClassificationExample", TextClassificationExample::main);
 		examples.put("SemanticSimilarityExample", SemanticSimilarityExample::main);
 		examples.put("SemanticSearchExample", SemanticSearchExample::main);
