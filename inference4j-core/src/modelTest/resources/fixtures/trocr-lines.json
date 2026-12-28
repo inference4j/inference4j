@@ -1,0 +1,141 @@
+{
+ "meta": {
+  "generated": "2026-12-17",
+  "generator": "onnx-exporter validation/trocr_fixtures.py",
+  "reference": "transformers 4.57.6 VisionEncoderDecoderModel.generate, fp32, torch 2.16.0+cu132, cpu; greedy, max_new_tokens=64",
+  "fonts": "google/fonts@ff5f6bca9517e1875f133deba6cc680c1212a936: PatrickHand-Regular.ttf, Caveat.ttf, Kalam-Regular.ttf, CourierPrime-Regular.ttf (SIL Open Font License 1.1)",
+  "fields": {
+   "written": "the text rendered into the image",
+   "text": "read from the image turned gray with Pillow's convert('L'), as TrOcrRecognizer does by default",
+   "tokens": "the token ids of that reading, without the start and end tokens",
+   "confidence": "the mean softmax probability of those tokens",
+   "text_in_color": "read from the image as it is, which is TrOcrRecognizer with grayscale(false)"
+  },
+  "note": {
+   "image": "trocr-handwritten-note.png",
+   "written": [
+    "The meeting was moved to Thursday at ten.",
+    "Please bring the signed forms with you.",
+    "We walked along the river until sunset.",
+    "Call me when you arrive at the station."
+   ]
+  }
+ },
+ "lines": {
+  "trocr-handwritten-blue.png": {
+   "written": "She left the keys on the kitchen table.",
+   "script": "handwritten",
+   "checkpoints": {
+    "trocr-small-handwritten": {
+     "text": "She left the keys on the kitchen table .",
+     "tokens": [
+      129,
+      243,
+      4,
+      6775,
+      20,
+      4,
+      2093,
+      1110,
+      13
+     ],
+     "confidence": 0.995767,
+     "text_in_color": "a b c d e f g h i j k l h i j k l h i j k"
+    },
+    "trocr-base-handwritten": {
+     "text": "She left the keys on the kitchen table .",
+     "tokens": [
+      2515,
+      314,
+      5,
+      10654,
+      15,
+      5,
+      4647,
+      2103,
+      479
+     ],
+     "confidence": 0.995494,
+     "text_in_color": "She left the keys on the kitchen table ."
+    }
+   }
+  },
+  "trocr-handwritten-pencil.png": {
+   "written": "Nothing is as far away as one minute ago.",
+   "script": "handwritten",
+   "checkpoints": {
+    "trocr-small-handwritten": {
+     "text": "Nothing is as far away as one minute ago .",
+     "tokens": [
+      4450,
+      18,
+      28,
+      342,
+      261,
+      28,
+      61,
+      1519,
+      409,
+      13
+     ],
+     "confidence": 0.997903,
+     "text_in_color": "Nothing is as far away as one minute ago ."
+    },
+    "trocr-base-handwritten": {
+     "text": "Nothing is as far away as one minute ago .",
+     "tokens": [
+      19847,
+      16,
+      25,
+      444,
+      409,
+      25,
+      65,
+      2289,
+      536,
+      479
+     ],
+     "confidence": 0.99875,
+     "text_in_color": "Nothing is as far away as one minute ago ."
+    }
+   }
+  },
+  "trocr-printed-receipt.png": {
+   "written": "TOTAL AMOUNT DUE 24.90",
+   "script": "printed",
+   "checkpoints": {
+    "trocr-small-printed": {
+     "text": "TOTAL AMOUNT DUE 24.90",
+     "tokens": [
+      46775,
+      4829,
+      28551,
+      15132,
+      622,
+      26044,
+      17591,
+      4608
+     ],
+     "confidence": 0.97457,
+     "text_in_color": "TOTAL AMOUNT DUE 24.90"
+    },
+    "trocr-base-printed": {
+     "text": "TOTAL AMOUNT DUE 24.90",
+     "tokens": [
+      565,
+      47778,
+      3326,
+      34494,
+      211,
+      9162,
+      706,
+      4,
+      3248
+     ],
+     "confidence": 0.999804,
+     "text_in_color": "TOTAL AMOUNT DUE 24.90"
+    }
+   }
+  }
+ }
+}

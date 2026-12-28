@@ -422,6 +422,102 @@ def kokoro_tts():
                  [helper.make_tensor_value_info("waveform", FLOAT, [1, "samples"])])
 
 
+TROCR_VOCABULARY = 8
+
+
+def trocr_encoder():
+    """last_hidden_state[b, 0, 0] = mean of pixel_values[b]: one encoder position holding the image's mean."""
+    nodes = [
+        helper.make_node("ReduceMean", ["pixel_values"], ["mean"], axes=[1, 2, 3], keepdims=1),
+        const("last_axis", [3], np.int64),
+        helper.make_node("Squeeze", ["mean", "last_axis"], ["last_hidden_state"]),
+    ]
+    return model("trocr_encoder", nodes,
+                 [helper.make_tensor_value_info("pixel_values", FLOAT, ["batch", 3, "height", "width"])],
+                 [helper.make_tensor_value_info("last_hidden_state", FLOAT, ["batch", 1, 1])])
+
+
+def trocr_next_token(stride, peak):
+    """Nodes computing logits = one-hot at (input_ids + stride) mod 8, with ``peak`` there and 0 elsewhere."""
+    return [
+        helper.make_node("Cast", [stride], ["stride_ids"], to=INT64),
+        helper.make_node("Add", ["input_ids", "stride_ids"], ["sum"]),
+        const("vocabulary", TROCR_VOCABULARY, np.int64),
+        helper.make_node("Mod", ["sum", "vocabulary"], ["next"]),
+        const("depth", [TROCR_VOCABULARY], np.int64),
+        const("off_on", [0.0, 1.0]),
+        helper.make_node("OneHot", ["next", "depth", "off_on"], ["one_hot"]),
+        helper.make_node("Mul", ["one_hot", peak], ["logits"]),
+    ]
+
+
+def trocr_cache_info(name, shape):
+    return [helper.make_tensor_value_info("%s.0.%s.%s" % (name, side, part), FLOAT, shape[side])
+            for side in ("decoder", "encoder") for part in ("key", "value")]
+
+
+def trocr_decoder():
+    """The first decoder step of a vision encoder-decoder: no encoder_attention_mask input, as TrOCR's has none.
+
+    The next token is (input_ids + stride) mod 8, where stride = round(encoder_hidden_states) + 2, so the image
+    steers the text. logits is 1 at that token and 0 elsewhere. The encoder cache carries the stride and the
+    decoder cache the token ids seen so far.
+    """
+    nodes = [
+        helper.make_node("Round", ["encoder_hidden_states"], ["rounded"]),
+        const("two", 2.0),
+        helper.make_node("Add", ["rounded", "two"], ["stride"]),                    # [batch, 1, 1]
+        const("heads_axis", [1], np.int64),
+        helper.make_node("Unsqueeze", ["stride", "heads_axis"], ["present.0.encoder.key"]),
+        helper.make_node("Identity", ["present.0.encoder.key"], ["present.0.encoder.value"]),
+        helper.make_node("Cast", ["input_ids"], ["ids_float"], to=FLOAT),
+        const("heads_and_dim_axes", [1, 3], np.int64),
+        helper.make_node("Unsqueeze", ["ids_float", "heads_and_dim_axes"], ["present.0.decoder.key"]),
+        helper.make_node("Identity", ["present.0.decoder.key"], ["present.0.decoder.value"]),
+        const("stride_shape", [-1, 1], np.int64),
+        helper.make_node("Reshape", ["stride", "stride_shape"], ["stride_flat"]),   # [batch, 1]
+        const("one", 1.0),
+    ] + trocr_next_token("stride_flat", "one")
+    return model("trocr_decoder", nodes, [
+        helper.make_tensor_value_info("input_ids", INT64, ["batch", "sequence"]),
+        helper.make_tensor_value_info("encoder_hidden_states", FLOAT, ["batch", 1, 1]),
+    ], [helper.make_tensor_value_info("logits", FLOAT, ["batch", "sequence", TROCR_VOCABULARY])]
+        + trocr_cache_info("present", {"decoder": ["batch", 1, "sequence", 1], "encoder": ["batch", 1, 1, 1]}))
+
+
+def trocr_decoder_with_past():
+    """A later decoder step: one token in, both caches in, the grown decoder cache out.
+
+    The next token is (input_ids + stride) mod 8, with the stride read from the encoder cache. logits there is
+    the number of tokens the decoder cache holds plus one, so step t of a generation peaks at t + 1 only when the
+    cache of the previous step is passed back.
+    """
+    nodes = [
+        helper.make_node("Add", ["past_key_values.0.encoder.key", "past_key_values.0.encoder.value"], ["doubled"]),
+        const("half", 0.5),
+        helper.make_node("Mul", ["doubled", "half"], ["stride"]),                    # [batch, 1, 1, 1]
+        const("stride_shape", [-1, 1], np.int64),
+        helper.make_node("Reshape", ["stride", "stride_shape"], ["stride_flat"]),   # [batch, 1]
+        helper.make_node("Cast", ["input_ids"], ["ids_float"], to=FLOAT),
+        const("heads_and_dim_axes", [1, 3], np.int64),
+        helper.make_node("Unsqueeze", ["ids_float", "heads_and_dim_axes"], ["token"]),
+        helper.make_node("Concat", ["past_key_values.0.decoder.key", "token"], ["present.0.decoder.key"], axis=2),
+        helper.make_node("Concat", ["past_key_values.0.decoder.value", "token"], ["present.0.decoder.value"],
+                         axis=2),
+        helper.make_node("Shape", ["present.0.decoder.key"], ["cache_shape"]),
+        const("sequence_axis", 2, np.int64),
+        helper.make_node("Gather", ["cache_shape", "sequence_axis"], ["cached_tokens"]),
+        helper.make_node("Cast", ["cached_tokens"], ["peak"], to=FLOAT),
+    ] + trocr_next_token("stride_flat", "peak")
+    return model("trocr_decoder_with_past", nodes,
+                 [helper.make_tensor_value_info("input_ids", INT64, ["batch", 1])]
+                 + trocr_cache_info("past_key_values",
+                                    {"decoder": ["batch", 1, "past_sequence", 1], "encoder": ["batch", 1, 1, 1]}),
+                 [helper.make_tensor_value_info("logits", FLOAT, ["batch", 1, TROCR_VOCABULARY]),
+                  helper.make_tensor_value_info("present.0.decoder.key", FLOAT, ["batch", 1, "sequence", 1]),
+                  helper.make_tensor_value_info("present.0.decoder.value", FLOAT, ["batch", 1, "sequence", 1])])
+
+
 FIXTURES = {
     "tokens-echo": lambda: tokens_echo(False),
     "tokens-echo-types": lambda: tokens_echo(True),
@@ -443,6 +539,9 @@ FIXTURES = {
     "classifier-nhwc": classifier_nhwc,
     "kitten-tts": kitten_tts,
     "kokoro-tts": kokoro_tts,
+    "trocr-encoder": trocr_encoder,
+    "trocr-decoder": trocr_decoder,
+    "trocr-decoder-with-past": trocr_decoder_with_past,
 }
 
 

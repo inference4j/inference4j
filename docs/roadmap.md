@@ -211,8 +211,7 @@ super-resolution are unblocked behind it.
 
 - [x] **OCR recognizer and `OcrPipeline`** — PaddleOCR PP-OCRv6 (small and tiny) line detector and CTC recognizer,
       composed by `OcrPipeline`; `CraftTextDetector` fits as an alternative detector
-      ([#106](https://github.com/inference4j/inference4j/issues/106)). TrOCR for handwriting follows
-      ([#128](https://github.com/inference4j/inference4j/issues/128))
+      ([#106](https://github.com/inference4j/inference4j/issues/106))
 - [x] **CRAFT detects with its default thresholds** — post-processing now follows the reference implementation
       (max text score, separate link threshold, dilation, rotated boxes), matching it region for region
       ([#130](https://github.com/inference4j/inference4j/issues/130))
@@ -281,6 +280,12 @@ and plain HuggingFace exports.
 
 ## Planned — 0.16.0
 
+### Vision & documents
+
+- [x] **Handwriting recognition** — `TrOcrRecognizer`: Microsoft's TrOCR (small and base, handwritten and printed)
+      as a `TextRecognizer` for `OcrPipeline`, matching `transformers` line for line on IAM handwriting. The
+      encoder-decoder engine now takes an image encoder ([#128](https://github.com/inference4j/inference4j/issues/128))
+
 ### Frameworks & Native Image
 
 - [x] **Micronaut 4 integration** — `inference4j-micronaut`: lazy task beans, warmup, Micrometer, zero-instantiation
@@ -342,6 +347,7 @@ and plain HuggingFace exports.
 | Vision | Phi-3.5 Vision (captioning, VQA) | Done |
 | Vision | Additional ViT models | Beyond |
 | Vision | PaddleOCR recognizer + OCR Pipeline | 0.14.0 |
+| Vision | TrOCR (handwriting recognition) | Done |
 | Vision | RT-DETR / D-FINE (Apache-licensed detection) | 0.14.0 |
 | Vision | SAM 2.1 tiny (promptable segmentation) | 0.14.0 |
 | Vision | Qwen VL (vision-language) | 0.15.0 |

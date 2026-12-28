@@ -69,7 +69,7 @@ EncodedInput encoded = tokenizer.encode("a photo of a cat");
 
 ### Decoding BPE
 
-`DecodingBpeTokenizer` extends `BpeTokenizer` with the ability to decode token IDs back to text. This is required by generative models that produce token IDs as output — autoregressive (GPT-2, SmolLM2, Qwen2.5) and encoder-decoder (BART).
+`DecodingBpeTokenizer` extends `BpeTokenizer` with the ability to decode token IDs back to text. This is required by generative models that produce token IDs as output — autoregressive (GPT-2, SmolLM2, Qwen2.5) and encoder-decoder (BART, TrOCR base).
 
 The encoding pipeline is the same as BPE. The decoding pipeline:
 

@@ -68,6 +68,9 @@ var parser = new Inference4jOcrDocumentParser(OcrPipeline.builder()
   and heading structure is not preserved. LangChain4j's Docling parser provides layout-aware conversion.
 - **Scripts.** The default recognizer's dictionary covers Latin scripts, Chinese and Japanese. See
   [OCR](../../use-cases/ocr.md#models).
+- **Handwriting.** The default recognizer reads printed text. For handwritten English, pass
+  `.recognizer(TrOcrRecognizer.smallHandwritten().build())` to the pipeline. See
+  [Handwriting](../../use-cases/ocr.md#handwriting).
 - **Lifecycle.** `close()` closes the pipeline, including its detector and recognizer.
   See [Lifecycle](index.md#lifecycle).
 

@@ -20,7 +20,8 @@ package io.github.inference4j.vision;
  * Text read from an image of a single line.
  *
  * @param text       the recognized text; empty if nothing was read
- * @param confidence the recognizer's confidence (0-1); for CTC models, the mean probability of the characters read
+ * @param confidence the recognizer's confidence (0-1): the mean probability of the characters read (CTC models)
+ *                   or of the tokens read (TrOCR)
  */
 public record RecognizedText(String text, float confidence) {
 }

@@ -39,7 +39,8 @@ import java.util.List;
  * }</pre>
  *
  * <p>Either stage can be swapped: {@link CraftTextDetector} also fits, although it finds words rather than whole
- * lines, so each word is read separately. Closing the pipeline closes both stages.
+ * lines, so each word is read separately, and a {@link TrOcrRecognizer} reads handwriting, which the default
+ * recognizer does not. Closing the pipeline closes both stages.
  */
 public class OcrPipeline implements InferenceTask<BufferedImage, List<TextLine>> {
 

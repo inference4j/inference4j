@@ -50,6 +50,9 @@ Sample images and audio files are bundled in `src/main/resources/fixtures/` — 
 # Text detection — detect text regions with CRAFT
 ./gradlew :inference4j-examples:run -PmainClass=io.github.inference4j.examples.CraftTextDetectionExample
 
+# Handwriting recognition — read a handwritten note with TrOCR
+./gradlew :inference4j-examples:run -PmainClass=io.github.inference4j.examples.HandwritingRecognitionExample
+
 # Depth estimation — predict per-pixel depth with Depth Anything V2
 ./gradlew :inference4j-examples:run -PmainClass=io.github.inference4j.examples.DepthEstimationExample
 ```
@@ -69,4 +72,5 @@ Sample images and audio files are bundled in `src/main/resources/fixtures/` — 
 | `SpeechToTextExample` | Transcribes a WAV audio file to text using Wav2Vec2-CTC |
 | `VoiceActivityDetectionExample` | Detects speech segments in audio using Silero VAD |
 | `CraftTextDetectionExample` | Detects text regions in an image using CRAFT |
+| `HandwritingRecognitionExample` | Reads a handwritten note line by line: PP-OCRv6 finds the lines, TrOCR reads them |
 | `DepthEstimationExample` | Estimates per-pixel depth with Depth Anything V2 and writes grayscale and colormapped depth images |

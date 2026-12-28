@@ -30,6 +30,7 @@ import java.util.Set;
 import java.util.function.UnaryOperator;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyMap;
 import static org.mockito.ArgumentMatchers.anySet;
@@ -118,6 +119,47 @@ class EncoderDecoderSessionTest {
         assertThat(decoderInputs.get("input_ids").toLongs()).containsExactly(DECODER_START_TOKEN_ID);
         assertThat(decoderInputs.get("encoder_attention_mask").shape()).isEqualTo(new long[]{1, 3});
         assertThat(decoderInputs).doesNotContainKey("encoder_hidden_states");
+    }
+
+    @Test
+    @SuppressWarnings("unchecked")
+    void prefillFromEncoderInputsPassesThemAsTheyAreAndMasksNothing() {
+        Tensor pixelValues = Tensor.fromFloats(new float[12], new long[]{1, 3, 2, 2});
+
+        session.prefill(Map.of("pixel_values", pixelValues));
+        session.decode(42L);
+
+        ArgumentCaptor<Map<String, Tensor>> encoderCaptor = ArgumentCaptor.forClass(Map.class);
+        verify(encoderSession).runNative(encoderCaptor.capture(), eq(Set.of("last_hidden_state")),
+                same(NativeTensors.empty()));
+        assertThat(encoderCaptor.getValue()).containsOnlyKeys("pixel_values");
+        assertThat(encoderCaptor.getValue().get("pixel_values")).isSameAs(pixelValues);
+
+        // A vision encoder-decoder's decoders have no encoder_attention_mask input
+        ArgumentCaptor<Map<String, Tensor>> decoderCaptor = ArgumentCaptor.forClass(Map.class);
+        verify(decoderSession).runNative(decoderCaptor.capture(), isNull(), same(hiddenStates));
+        assertThat(decoderCaptor.getValue()).containsOnlyKeys("input_ids");
+        assertThat(decoderCaptor.getValue().get("input_ids").toLongs()).containsExactly(DECODER_START_TOKEN_ID);
+        ArgumentCaptor<Map<String, Tensor>> stepCaptor = ArgumentCaptor.forClass(Map.class);
+        verify(decoderWithPastSession).runNative(stepCaptor.capture(), eq(DECODE_OUTPUTS),
+                same(crossCaches.get(0).kept()), same(selfCaches.get(0).kept()));
+        assertThat(stepCaptor.getValue()).containsOnlyKeys("input_ids");
+        assertThat(stepCaptor.getValue().get("input_ids").toLongs()).containsExactly(42L);
+    }
+
+    @Test
+    @SuppressWarnings("unchecked")
+    void tokenPrefillAfterAnEncoderInputPrefillMasksAgain() {
+        session.prefill(Map.of("pixel_values", Tensor.fromFloats(new float[12], new long[]{1, 3, 2, 2})));
+
+        session.prefill(new long[]{10, 20});
+        session.decode(42L);
+
+        ArgumentCaptor<Map<String, Tensor>> captor = ArgumentCaptor.forClass(Map.class);
+        verify(decoderWithPastSession).runNative(captor.capture(), eq(DECODE_OUTPUTS),
+                same(crossCaches.get(1).kept()), same(selfCaches.get(1).kept()));
+        assertThat(captor.getValue().get("encoder_attention_mask").shape()).isEqualTo(new long[]{1, 2});
+        verify(firstSteps.get(0)).close();
     }
 
     @Test
@@ -230,6 +272,38 @@ class EncoderDecoderSessionTest {
         verify(firstSteps.get(0)).close();
         verify(firstSteps.get(1), never()).close();
         assertThat(session.cacheSequenceLength()).isEqualTo(1);
+    }
+
+    @Test
+    void prefillClosesFirstStepAndLeavesStateEmptyWhenLogitExtractionFails() {
+        NativeTensors badStep = mock(NativeTensors.class);
+        when(badStep.copy("logits")).thenThrow(new IllegalStateException("missing logits"));
+        when(decoderSession.runNative(anyMap(), any(), any(NativeTensors.class))).thenReturn(badStep);
+
+        assertThatThrownBy(() -> session.prefill(new long[]{10, 20}))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("missing logits");
+
+        verify(badStep).close();
+        assertThat(session.cacheSequenceLength()).isZero();
+    }
+
+    @Test
+    void decodeClosesStepAndPreservesPreviousCacheWhenLogitExtractionFails() {
+        session.prefill(new long[]{10, 20});
+        session.decode(42L);
+        NativeTensors badStep = mock(NativeTensors.class);
+        when(badStep.copy("logits")).thenThrow(new IllegalStateException("missing logits"));
+        when(decoderWithPastSession.runNative(anyMap(), any(), any(NativeTensors.class), any(NativeTensors.class)))
+                .thenReturn(badStep);
+
+        assertThatThrownBy(() -> session.decode(43L))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("missing logits");
+
+        verify(badStep).close();
+        verify(selfCaches.get(1).kept(), never()).close();
+        assertThat(session.cacheSequenceLength()).isEqualTo(2);
     }
 
     @Test
