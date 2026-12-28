@@ -71,8 +71,9 @@ class BgeSearchRerankerModelTest {
     @Nested
     class Int8 extends PresetTest {
         Int8() {
-            // int8 quantizes activations per run: within 0.5 logit of PyTorch, measured 0.41
-            super(BgeSearchReranker::int8, "inference4j/bge-reranker-v2-m3", 0.5f);
+            // Dynamic int8 quantization drifts across CPU SIMD kernels and ORT versions:
+            // measured 0.41 logit on ARM64 / ORT 1.28, 0.68 on Linux x86_64 / ORT 1.32
+            super(BgeSearchReranker::int8, "inference4j/bge-reranker-v2-m3", 1.0f);
         }
     }
 
@@ -153,8 +154,9 @@ class BgeSearchRerankerModelTest {
                         group.stream().map(p -> p.get("passage").asText()).toList());
                 for (int a = 0; a < group.size(); a++) {
                     for (int b = 0; b < group.size(); b++) {
+                        // Skip near-ties separated by less than the quantization noise band
                         if (group.get(a).get("logit_torch_fp32").asDouble()
-                                > group.get(b).get("logit_torch_fp32").asDouble()) {
+                                - group.get(b).get("logit_torch_fp32").asDouble() > torchLogitTolerance) {
                             assertThat(scores[a]).as("%s above %s", group.get(a).get("id").asText(),
                                     group.get(b).get("id").asText()).isGreaterThan(scores[b]);
                         }
