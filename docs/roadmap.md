@@ -241,7 +241,7 @@ Tracked in the [0.15.0 milestone](https://github.com/inference4j/inference4j/mil
 Make the Apache-2.0 detectors the default everywhere and complete the lineup, behind one `ObjectDetector`
 interface. Tracked in [#197](https://github.com/inference4j/inference4j/issues/197).
 
-- [ ] **`DetrDetector`** — `RtDetrDetector` renamed, the old name deprecated ([#180](https://github.com/inference4j/inference4j/issues/180))
+- [x] **`DetrDetector`** — `RtDetrDetector` renamed, the old name deprecated ([#180](https://github.com/inference4j/inference4j/issues/180))
 - [ ] **Apache-2.0 defaults** — docs, examples and the Spring Boot starter use D-FINE small
       ([#181](https://github.com/inference4j/inference4j/issues/181), [#182](https://github.com/inference4j/inference4j/issues/182))
 - [ ] **YOLO license notice** — AGPL-3.0 notice and warning on the YOLO wrappers ([#189](https://github.com/inference4j/inference4j/issues/189))
@@ -278,19 +278,45 @@ and plain HuggingFace exports.
 - [ ] **Audio-in chat** — LFM2 / Phi-4-multimodal through `inference4j-genai` ([#89](https://github.com/inference4j/inference4j/issues/89))
 - [ ] **License-restricted LLMs** — Llama-3.2 and Gemma-3 through a user-supplied source ([#110](https://github.com/inference4j/inference4j/issues/110))
 
-## Planned — 0.16.0
+## Shipped — 0.16.0
 
-### Vision & documents
+### NLP & Decision Models
+
+- [x] **Zero-shot decision models** — `DecisionModel`, `GliclassDecisionModel` (`inference4j/gliclass-v4-edge`,
+      dynamic int8, Apache-2.0), Spring Boot and Micronaut opt-in beans, and `Inference4jDecisionModel` in
+      `inference4j-langchain4j` on LangChain4j `1.25.1` ([#287](https://github.com/inference4j/inference4j/pull/287),
+      [#288](https://github.com/inference4j/inference4j/pull/288))
+- [x] **Tokenizer normalizers & marker protection** — `NFC`/`NFD`/`NFKC`/`NFKD`/`Lowercase` normalizers and
+      `parseUnigram(Path, boolean)` excluding `added_tokens` from Viterbi lookup ([#287](https://github.com/inference4j/inference4j/pull/287))
+
+### Vision, Audio & Runtime
 
 - [x] **Handwriting recognition** — `TrOcrRecognizer`: Microsoft's TrOCR (small and base, handwritten and printed)
       as a `TextRecognizer` for `OcrPipeline`, matching `transformers` line for line on IAM handwriting. The
-      encoder-decoder engine now takes an image encoder ([#128](https://github.com/inference4j/inference4j/issues/128))
+      encoder-decoder engine now takes an image encoder ([#128](https://github.com/inference4j/inference4j/issues/128),
+      [#273](https://github.com/inference4j/inference4j/pull/273))
+- [x] **`ImagePixels` grayscale fix** — reads grayscale images with their stored pixel levels instead of
+      converting through `getRGB`, guarding non-unsigned grayscale rasters ([#271](https://github.com/inference4j/inference4j/issues/271),
+      [#272](https://github.com/inference4j/inference4j/pull/272))
+- [x] **Pure-Java PCM WAV loading** — `AudioLoader` parses standard PCM WAV files without `javax.sound`
+      ([#279](https://github.com/inference4j/inference4j/issues/279), [#280](https://github.com/inference4j/inference4j/pull/280))
+- [x] **ONNX Runtime 1.32.0** — upgraded from `1.28.0` ([#275](https://github.com/inference4j/inference4j/issues/275),
+      [#276](https://github.com/inference4j/inference4j/pull/276))
+- [x] **`RtDetrDetector` removed** — deprecated alias from 0.15.0 removed in favor of `DetrDetector`
+      ([#180](https://github.com/inference4j/inference4j/issues/180))
 
 ### Frameworks & Native Image
 
 - [x] **Micronaut 4 integration** — `inference4j-micronaut`: lazy task beans, warmup, Micrometer, zero-instantiation
       `HealthIndicator`, `@Endpoint(id = "models")`, dashboard, and bundled GraalVM
-      Native Image feature ([#278](https://github.com/inference4j/inference4j/issues/278))
+      Native Image feature ([#278](https://github.com/inference4j/inference4j/issues/278),
+      [#282](https://github.com/inference4j/inference4j/pull/282),
+      [#283](https://github.com/inference4j/inference4j/pull/283),
+      [#284](https://github.com/inference4j/inference4j/pull/284),
+      [#289](https://github.com/inference4j/inference4j/pull/289))
+- [x] **Quarkus extension docs** — incubating `quarkiverse/quarkus-inference4j` guide and links
+      ([#281](https://github.com/inference4j/inference4j/pull/281),
+      [#286](https://github.com/inference4j/inference4j/pull/286))
 
 ## Unscheduled
 

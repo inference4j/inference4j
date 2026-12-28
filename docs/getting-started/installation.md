@@ -107,10 +107,8 @@ See the [Spring Boot guide](../guides/spring-boot.md) for configuration details.
 ## Quarkus
 
 A Quarkus extension (`quarkus-inference4j`) is hosted in Quarkiverse at
-[quarkiverse/quarkus-inference4j](https://github.com/quarkiverse/quarkus-inference4j) while awaiting the **inference4j
-0.16.0** release on Maven Central for its first release. Until then, standalone pre-release `inference4j` snapshots are available via
-[JitPack](#pre-release-snapshots-jitpack); to try `quarkus-inference4j` today, publish `inference4j` and install
-`quarkus-inference4j` locally — see the [Quarkus guide](../guides/quarkus.md).
+[quarkiverse/quarkus-inference4j](https://github.com/quarkiverse/quarkus-inference4j) and is awaiting its first
+Quarkiverse release. Until then, install `quarkus-inference4j` locally — see the [Quarkus guide](../guides/quarkus.md).
 
 ## Micronaut
 
@@ -136,8 +134,8 @@ See the [Micronaut guide](../guides/micronaut.md) for configuration, observabili
 
 ## LangChain4j
 
-To use inference4j models through LangChain4j's interfaces (`EmbeddingModel`, `ScoringModel`, `DocumentParser`,
-`DocumentTransformer`, `InputGuardrail`), add the adapter module. It includes `inference4j-core`. LangChain4j is
+To use inference4j models through LangChain4j's interfaces (`EmbeddingModel`, `ScoringModel`, `DecisionModel`,
+`DocumentParser`, `DocumentTransformer`, `InputGuardrail`), add the adapter module. It includes `inference4j-core`. LangChain4j is
 supplied by the application.
 
 === "Gradle"

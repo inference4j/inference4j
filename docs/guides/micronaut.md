@@ -9,7 +9,7 @@ endpoints, and bundled GraalVM Native Image configuration.
 | | |
 |---|---|
 | **Micronaut** | 4.10.x (Java 17 and Java 21; runs on Java 17–25) |
-| **inference4j** | 0.16.0 (pre-release snapshots available via [JitPack](../getting-started/installation.md#pre-release-snapshots-jitpack)) |
+| **inference4j** | 0.16.0 |
 | **ONNX Runtime** | 1.32.0 (included transitively via `inference4j-core`) |
 
 !!! note "Micronaut 5"
@@ -33,10 +33,6 @@ endpoints, and bundled GraalVM Native Image configuration.
         <version>${inference4jVersion}</version>
     </dependency>
     ```
-
-Until **0.16.0** lands on Maven Central, use the JitPack snapshot coordinate
-`com.github.inference4j.inference4j:inference4j-micronaut:main-SNAPSHOT` (see
-[Installation &rarr; JitPack](../getting-started/installation.md#pre-release-snapshots-jitpack)).
 
 All integrations beyond `inference4j-core` and `inference4j-runtime` are optional (`compileOnly`) and activate only
 when your application declares them:
