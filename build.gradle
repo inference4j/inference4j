@@ -62,6 +62,7 @@ def publishedModules = [
     'inference4j-core',
     'inference4j-runtime',
     'inference4j-spring-boot-starter',
+    'inference4j-micronaut',
     'inference4j-genai',
     'inference4j-langchain4j',
 ]
