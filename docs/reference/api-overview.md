@@ -43,7 +43,7 @@
 
 | Package | Contents |
 |---------|----------|
-| `io.github.inference4j.langchain4j` | LangChain4j adapters: `Inference4jEmbeddingModel`, `Inference4jScoringModel`, `Inference4jPiiRedactor`, `Inference4jPromptInjectionGuardrail`, `Inference4jOcrDocumentParser`, `Inference4jAudioDocumentParser`, `Inference4jChatModel`, `Inference4jStreamingChatModel` |
+| `io.github.inference4j.langchain4j` | LangChain4j adapters: `Inference4jEmbeddingModel`, `Inference4jScoringModel`, `Inference4jDecisionModel`, `Inference4jPiiRedactor`, `Inference4jPromptInjectionGuardrail`, `Inference4jOcrDocumentParser`, `Inference4jAudioDocumentParser`, `Inference4jChatModel`, `Inference4jStreamingChatModel` |
 
 Each adapter implements a LangChain4j interface over an inference4j model:
 
@@ -51,6 +51,7 @@ Each adapter implements a LangChain4j interface over an inference4j model:
 |---------|----------------------|-------|
 | `Inference4jEmbeddingModel` | `EmbeddingModel` (extends `DimensionAwareEmbeddingModel`) | `SentenceTransformerEmbedder` |
 | `Inference4jScoringModel` | `ScoringModel` | `SearchReranker` |
+| `Inference4jDecisionModel` | `dev.langchain4j.model.decision.DecisionModel` | `io.github.inference4j.nlp.DecisionModel` |
 | `Inference4jPiiRedactor` | `DocumentTransformer`; `asTextSegmentTransformer()` gives a `TextSegmentTransformer` | `NamedEntityRecognizer` |
 | `Inference4jPromptInjectionGuardrail` | `InputGuardrail` | `PromptInjectionDetector` |
 | `Inference4jOcrDocumentParser` | `DocumentParser` | `OcrPipeline` |

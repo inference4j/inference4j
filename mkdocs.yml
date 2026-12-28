@@ -96,6 +96,7 @@ nav:
       - Overview: guides/langchain4j/index.md
       - Embedding Model: guides/langchain4j/embeddings.md
       - Reranking: guides/langchain4j/reranking.md
+      - Decision Model: guides/langchain4j/decision-model.md
       - OCR Document Parser: guides/langchain4j/ocr-parser.md
       - Audio Document Parser: guides/langchain4j/audio-parser.md
       - PII Redaction: guides/langchain4j/pii-redaction.md
