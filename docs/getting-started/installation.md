@@ -104,6 +104,14 @@ if you are still on Boot 3.
 
 See the [Spring Boot guide](../guides/spring-boot.md) for configuration details.
 
+## Quarkus
+
+A Quarkus extension (`quarkus-inference4j`) is currently incubating at
+[inference4j/quarkus-inference4j](https://github.com/inference4j/quarkus-inference4j) while awaiting **inference4j
+0.16.0** and acceptance into Quarkiverse. Until then, standalone pre-release `inference4j` snapshots are available via
+[JitPack](#pre-release-snapshots-jitpack); to try `quarkus-inference4j` today, publish `inference4j` and install
+`quarkus-inference4j` locally — see the [Quarkus guide](../guides/quarkus.md).
+
 ## LangChain4j
 
 To use inference4j models through LangChain4j's interfaces (`EmbeddingModel`, `ScoringModel`, `DocumentParser`,

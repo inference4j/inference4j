@@ -80,6 +80,11 @@ Add the adapter module next to the LangChain4j dependencies. It includes `infere
 - The chat model adapters and `WhisperSpeechModel` require `inference4j-genai`. All other models on these pages are
   in `inference4j-core`.
 
+!!! tip "Quarkus"
+    Using `quarkus-langchain4j`? The incubating `quarkus-inference4j-langchain4j` companion module provides CDI beans
+    for `@InputGuardrails`, `EmbeddingModel`, `ScoringModel`, `Inference4jPiiRedactor`, and the document parsers, plus
+    a build-time ONNX Runtime `>= 1.32.0` guard. See the [Quarkus guide](../quarkus.md).
+
 !!! note "Experimental LangChain4j APIs"
     LangChain4j marks guardrails and the embedding request API (`EmbeddingInputType`) as experimental. They may
     change in a later LangChain4j release.
