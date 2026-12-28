@@ -7,23 +7,40 @@ ext {
 dependencies {
     api project(':inference4j-core')
     api project(':inference4j-runtime')
-    // Optional: the genai factory activates only when inference4j-genai is on the classpath
+    // Optional: activate only when the corresponding module is on the classpath
     compileOnly project(':inference4j-genai')
+    compileOnly project(':inference4j-langchain4j')
+    compileOnly 'dev.langchain4j:langchain4j-core:1.23.0'
+    compileOnly 'io.micrometer:micrometer-core:1.14.4'
 
     compileOnly platform("io.micronaut.platform:micronaut-platform:${micronautVersion}")
     compileOnly 'io.micronaut:micronaut-inject'
     compileOnly 'io.micronaut:micronaut-context'
+    compileOnly 'io.micronaut:micronaut-management'
+    compileOnly 'io.micronaut:micronaut-http-server'
+    compileOnly 'io.micronaut.serde:micronaut-serde-api'
+    // Pure annotation jar mapped by micronaut-serde-processor (@JsonInclude(NON_NULL)) to emit empty lists
+    compileOnly 'com.fasterxml.jackson.core:jackson-annotations:2.18.3'
 
     annotationProcessor platform("io.micronaut.platform:micronaut-platform:${micronautVersion}")
     annotationProcessor 'io.micronaut:micronaut-inject-java'
+    annotationProcessor 'io.micronaut.serde:micronaut-serde-processor'
 
     testImplementation project(':inference4j-genai')
+    testImplementation project(':inference4j-langchain4j')
+    testImplementation 'dev.langchain4j:langchain4j-core:1.23.0'
+    testImplementation 'io.micrometer:micrometer-core:1.14.4'
     testImplementation platform("io.micronaut.platform:micronaut-platform:${micronautVersion}")
     testImplementation 'io.micronaut:micronaut-context'
+    testImplementation 'io.micronaut:micronaut-management'
+    testImplementation 'io.micronaut:micronaut-http-server-netty'
+    testImplementation 'io.micronaut:micronaut-http-client'
+    testImplementation 'io.micronaut.serde:micronaut-serde-jackson'
     testImplementation 'io.micronaut.test:micronaut-test-junit5'
 
     testAnnotationProcessor platform("io.micronaut.platform:micronaut-platform:${micronautVersion}")
     testAnnotationProcessor 'io.micronaut:micronaut-inject-java'
+    testAnnotationProcessor 'io.micronaut.serde:micronaut-serde-processor'
 }
 
 tasks.withType(JavaCompile).configureEach {

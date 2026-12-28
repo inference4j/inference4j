@@ -16,7 +16,9 @@
 package io.github.inference4j.micronaut;
 
 import java.nio.file.Path;
+import java.time.Duration;
 import java.util.List;
+import java.util.Map;
 
 import io.micronaut.context.annotation.ConfigurationProperties;
 import io.micronaut.core.annotation.Nullable;
@@ -49,15 +51,35 @@ public class Inference4jProperties {
 
     private final GenaiProperties genai;
 
+    private final MetricsProperties metrics;
+
+    private final HealthProperties health;
+
+    private final EndpointsProperties endpoints;
+
+    private final DashboardProperties dashboard;
+
+    private final LangChain4jProperties langchain4j;
+
     public Inference4jProperties(
             NlpProperties nlp,
             VisionProperties vision,
             AudioProperties audio,
-            GenaiProperties genai) {
+            GenaiProperties genai,
+            MetricsProperties metrics,
+            HealthProperties health,
+            EndpointsProperties endpoints,
+            DashboardProperties dashboard,
+            LangChain4jProperties langchain4j) {
         this.nlp = nlp;
         this.vision = vision;
         this.audio = audio;
         this.genai = genai;
+        this.metrics = metrics;
+        this.health = health;
+        this.endpoints = endpoints;
+        this.dashboard = dashboard;
+        this.langchain4j = langchain4j;
     }
 
     @Nullable
@@ -109,6 +131,26 @@ public class Inference4jProperties {
 
     public GenaiProperties getGenai() {
         return genai;
+    }
+
+    public MetricsProperties getMetrics() {
+        return metrics;
+    }
+
+    public HealthProperties getHealth() {
+        return health;
+    }
+
+    public EndpointsProperties getEndpoints() {
+        return endpoints;
+    }
+
+    public DashboardProperties getDashboard() {
+        return dashboard;
+    }
+
+    public LangChain4jProperties getLangchain4j() {
+        return langchain4j;
     }
 
     /**
@@ -927,6 +969,472 @@ public class Inference4jProperties {
 
         public void setIntraOpThreads(@Nullable Integer intraOpThreads) {
             this.intraOpThreads = intraOpThreads;
+        }
+    }
+
+    @ConfigurationProperties("metrics")
+    public static class MetricsProperties {
+
+        private boolean enabled = true;
+
+        public boolean isEnabled() {
+            return enabled;
+        }
+
+        public void setEnabled(boolean enabled) {
+            this.enabled = enabled;
+        }
+    }
+
+    @ConfigurationProperties("health")
+    public static class HealthProperties {
+
+        private boolean enabled = true;
+
+        private Duration modelCacheTtl = Duration.ofSeconds(10);
+
+        public boolean isEnabled() {
+            return enabled;
+        }
+
+        public void setEnabled(boolean enabled) {
+            this.enabled = enabled;
+        }
+
+        public Duration getModelCacheTtl() {
+            return modelCacheTtl;
+        }
+
+        public void setModelCacheTtl(Duration modelCacheTtl) {
+            this.modelCacheTtl = modelCacheTtl;
+        }
+    }
+
+    @ConfigurationProperties("endpoints")
+    public static class EndpointsProperties {
+
+        private final ModelsEndpointProperties models;
+
+        public EndpointsProperties(ModelsEndpointProperties models) {
+            this.models = models;
+        }
+
+        public ModelsEndpointProperties getModels() {
+            return models;
+        }
+    }
+
+    @ConfigurationProperties("endpoints.models")
+    public static class ModelsEndpointProperties {
+
+        private boolean enabled = true;
+
+        private boolean readOnly = true;
+
+        public boolean isEnabled() {
+            return enabled;
+        }
+
+        public void setEnabled(boolean enabled) {
+            this.enabled = enabled;
+        }
+
+        public boolean isReadOnly() {
+            return readOnly;
+        }
+
+        public void setReadOnly(boolean readOnly) {
+            this.readOnly = readOnly;
+        }
+    }
+
+    @ConfigurationProperties("dashboard")
+    public static class DashboardProperties {
+
+        private boolean enabled = false;
+
+        private String path = "/inference4j";
+
+        private boolean readOnly = true;
+
+        public boolean isEnabled() {
+            return enabled;
+        }
+
+        public void setEnabled(boolean enabled) {
+            this.enabled = enabled;
+        }
+
+        public String getPath() {
+            return path;
+        }
+
+        public void setPath(String path) {
+            this.path = path;
+        }
+
+        public boolean isReadOnly() {
+            return readOnly;
+        }
+
+        public void setReadOnly(boolean readOnly) {
+            this.readOnly = readOnly;
+        }
+    }
+
+    @ConfigurationProperties("langchain4j")
+    public static class LangChain4jProperties {
+
+        private final EmbeddingModelProperties embeddingModel;
+        private final ScoringModelProperties scoringModel;
+        private final PromptInjectionGuardrailProperties promptInjectionGuardrail;
+        private final PiiRedactorProperties piiRedactor;
+        private final OcrDocumentParserProperties ocrDocumentParser;
+        private final AudioDocumentParserProperties audioDocumentParser;
+        private final ChatModelProperties chatModel;
+
+        public LangChain4jProperties(
+                EmbeddingModelProperties embeddingModel,
+                ScoringModelProperties scoringModel,
+                PromptInjectionGuardrailProperties promptInjectionGuardrail,
+                PiiRedactorProperties piiRedactor,
+                OcrDocumentParserProperties ocrDocumentParser,
+                AudioDocumentParserProperties audioDocumentParser,
+                ChatModelProperties chatModel) {
+            this.embeddingModel = embeddingModel;
+            this.scoringModel = scoringModel;
+            this.promptInjectionGuardrail = promptInjectionGuardrail;
+            this.piiRedactor = piiRedactor;
+            this.ocrDocumentParser = ocrDocumentParser;
+            this.audioDocumentParser = audioDocumentParser;
+            this.chatModel = chatModel;
+        }
+
+        public EmbeddingModelProperties getEmbeddingModel() {
+            return embeddingModel;
+        }
+
+        public ScoringModelProperties getScoringModel() {
+            return scoringModel;
+        }
+
+        public PromptInjectionGuardrailProperties getPromptInjectionGuardrail() {
+            return promptInjectionGuardrail;
+        }
+
+        public PiiRedactorProperties getPiiRedactor() {
+            return piiRedactor;
+        }
+
+        public OcrDocumentParserProperties getOcrDocumentParser() {
+            return ocrDocumentParser;
+        }
+
+        public AudioDocumentParserProperties getAudioDocumentParser() {
+            return audioDocumentParser;
+        }
+
+        public ChatModelProperties getChatModel() {
+            return chatModel;
+        }
+    }
+
+    @ConfigurationProperties("langchain4j.embedding-model")
+    public static class EmbeddingModelProperties {
+
+        private boolean enabled = false;
+
+        @Nullable
+        private String modelId;
+
+        private boolean normalize = true;
+
+        @Nullable
+        private Integer dimensions;
+
+        @Nullable
+        private Integer maxLength;
+
+        @Nullable
+        private Integer stride;
+
+        @Nullable
+        private String queryPrefix;
+
+        @Nullable
+        private String documentPrefix;
+
+        private String defaultInputType = "document";
+
+        @Nullable
+        private Integer dimension;
+
+        @Nullable
+        private String responseModelName;
+
+        public boolean isEnabled() {
+            return enabled;
+        }
+
+        public void setEnabled(boolean enabled) {
+            this.enabled = enabled;
+        }
+
+        @Nullable
+        public String getModelId() {
+            return modelId;
+        }
+
+        public void setModelId(@Nullable String modelId) {
+            this.modelId = modelId;
+        }
+
+        public boolean isNormalize() {
+            return normalize;
+        }
+
+        public void setNormalize(boolean normalize) {
+            this.normalize = normalize;
+        }
+
+        @Nullable
+        public Integer getDimensions() {
+            return dimensions;
+        }
+
+        public void setDimensions(@Nullable Integer dimensions) {
+            this.dimensions = dimensions;
+        }
+
+        @Nullable
+        public Integer getMaxLength() {
+            return maxLength;
+        }
+
+        public void setMaxLength(@Nullable Integer maxLength) {
+            this.maxLength = maxLength;
+        }
+
+        @Nullable
+        public Integer getStride() {
+            return stride;
+        }
+
+        public void setStride(@Nullable Integer stride) {
+            this.stride = stride;
+        }
+
+        @Nullable
+        public String getQueryPrefix() {
+            return queryPrefix;
+        }
+
+        public void setQueryPrefix(@Nullable String queryPrefix) {
+            this.queryPrefix = queryPrefix;
+        }
+
+        @Nullable
+        public String getDocumentPrefix() {
+            return documentPrefix;
+        }
+
+        public void setDocumentPrefix(@Nullable String documentPrefix) {
+            this.documentPrefix = documentPrefix;
+        }
+
+        public String getDefaultInputType() {
+            return defaultInputType;
+        }
+
+        public void setDefaultInputType(String defaultInputType) {
+            this.defaultInputType = defaultInputType;
+        }
+
+        @Nullable
+        public Integer getDimension() {
+            return dimension;
+        }
+
+        public void setDimension(@Nullable Integer dimension) {
+            this.dimension = dimension;
+        }
+
+        @Nullable
+        public String getResponseModelName() {
+            return responseModelName;
+        }
+
+        public void setResponseModelName(@Nullable String responseModelName) {
+            this.responseModelName = responseModelName;
+        }
+    }
+
+    @ConfigurationProperties("langchain4j.scoring-model")
+    public static class ScoringModelProperties {
+
+        private boolean enabled = false;
+
+        public boolean isEnabled() {
+            return enabled;
+        }
+
+        public void setEnabled(boolean enabled) {
+            this.enabled = enabled;
+        }
+    }
+
+    @ConfigurationProperties("langchain4j.prompt-injection-guardrail")
+    public static class PromptInjectionGuardrailProperties {
+
+        private boolean enabled = false;
+
+        public boolean isEnabled() {
+            return enabled;
+        }
+
+        public void setEnabled(boolean enabled) {
+            this.enabled = enabled;
+        }
+    }
+
+    @ConfigurationProperties("langchain4j.pii-redactor")
+    public static class PiiRedactorProperties {
+
+        private boolean enabled = false;
+
+        private PiiSource source = PiiSource.ZERO_SHOT;
+
+        @Nullable
+        private List<String> labels;
+
+        @Nullable
+        private Float minScore;
+
+        private Map<String, Float> labelMinScores = Map.of();
+
+        @Nullable
+        private List<String> keepPatterns;
+
+        public boolean isEnabled() {
+            return enabled;
+        }
+
+        public void setEnabled(boolean enabled) {
+            this.enabled = enabled;
+        }
+
+        public PiiSource getSource() {
+            return source;
+        }
+
+        public void setSource(PiiSource source) {
+            this.source = source;
+        }
+
+        @Nullable
+        public List<String> getLabels() {
+            return labels;
+        }
+
+        public void setLabels(@Nullable List<String> labels) {
+            this.labels = labels;
+        }
+
+        @Nullable
+        public Float getMinScore() {
+            return minScore;
+        }
+
+        public void setMinScore(@Nullable Float minScore) {
+            this.minScore = minScore;
+        }
+
+        public Map<String, Float> getLabelMinScores() {
+            return labelMinScores;
+        }
+
+        public void setLabelMinScores(Map<String, Float> labelMinScores) {
+            this.labelMinScores = labelMinScores == null ? Map.of() : labelMinScores;
+        }
+
+        @Nullable
+        public List<String> getKeepPatterns() {
+            return keepPatterns;
+        }
+
+        public void setKeepPatterns(@Nullable List<String> keepPatterns) {
+            this.keepPatterns = keepPatterns;
+        }
+    }
+
+    public enum PiiSource {
+        ZERO_SHOT,
+        NAMED_ENTITY_RECOGNIZER
+    }
+
+    @ConfigurationProperties("langchain4j.ocr-document-parser")
+    public static class OcrDocumentParserProperties {
+
+        private boolean enabled = false;
+
+        @Nullable
+        private Float minConfidence;
+
+        public boolean isEnabled() {
+            return enabled;
+        }
+
+        public void setEnabled(boolean enabled) {
+            this.enabled = enabled;
+        }
+
+        @Nullable
+        public Float getMinConfidence() {
+            return minConfidence;
+        }
+
+        public void setMinConfidence(@Nullable Float minConfidence) {
+            this.minConfidence = minConfidence;
+        }
+    }
+
+    @ConfigurationProperties("langchain4j.audio-document-parser")
+    public static class AudioDocumentParserProperties {
+
+        private boolean enabled = false;
+
+        @Nullable
+        private Integer mergeSegments;
+
+        public boolean isEnabled() {
+            return enabled;
+        }
+
+        public void setEnabled(boolean enabled) {
+            this.enabled = enabled;
+        }
+
+        @Nullable
+        public Integer getMergeSegments() {
+            return mergeSegments;
+        }
+
+        public void setMergeSegments(@Nullable Integer mergeSegments) {
+            this.mergeSegments = mergeSegments;
+        }
+    }
+
+    @ConfigurationProperties("langchain4j.chat-model")
+    public static class ChatModelProperties {
+
+        private boolean enabled = false;
+
+        public boolean isEnabled() {
+            return enabled;
+        }
+
+        public void setEnabled(boolean enabled) {
+            this.enabled = enabled;
         }
     }
 }
