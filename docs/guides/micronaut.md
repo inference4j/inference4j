@@ -114,6 +114,7 @@ public class SentimentController {
 | **NLP** | `inference4j.nlp.named-entity-recognizer.*` | `enabled`, `model-id`, `warmup` |
 | **NLP** | `inference4j.nlp.prompt-injection-detector.*` | `enabled`, `model-id`, `injection-label`, `threshold`, `max-length`, `stride`, `warmup` |
 | **NLP** | `inference4j.nlp.zero-shot-entity-recognizer.*` | `enabled`, `preset` (`pii` / `small`), `model-id`, `labels`, `threshold`, `multi-label`, `stride`, `warmup` |
+| **NLP** | `inference4j.nlp.decision-model.*` | `enabled`, `model-id`, `max-length`, `yes-no-threshold`, `warmup` |
 | **Vision** | `inference4j.vision.image-classifier.*` | `enabled`, `model-id`, `warmup` |
 | **Vision** | `inference4j.vision.object-detector.*` | `enabled`, `architecture` (`detr` / `yolov8` / `yolo26`), `model-id`, `warmup` |
 | **Vision** | `inference4j.vision.pose-detector.*` | `enabled`, `model-id`, `confidence-threshold`, `warmup` |

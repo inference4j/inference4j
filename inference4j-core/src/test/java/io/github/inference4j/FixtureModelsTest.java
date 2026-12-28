@@ -476,6 +476,22 @@ class FixtureModelsTest {
         }
     }
 
+    @Test
+    void decisionGliclassScoresEachLabelMarker() {
+        try (InferenceSession session = open("decision-gliclass")) {
+            assertTokenInputs(session, "input_ids", "attention_mask");
+
+            long[] ids = {1, 5, 8, 5, 11, 6, 9, 2};
+            long[] mask = {1, 1, 1, 1, 1, 1, 1, 1};
+            Map<String, Tensor> outputs = session.run(tokens(ids, mask, null));
+
+            assertThat(outputs).containsOnlyKeys("logits");
+            assertThat(outputs.get("logits").shape()).containsExactly(1, 2);
+            assertThat(outputs.get("logits").toFloats())
+                    .containsExactly(new float[]{0.808f, 1.108f}, org.assertj.core.api.Assertions.within(1e-5f));
+        }
+    }
+
     private InferenceSession open(String fixture) {
         return InferenceSession.create(TestModels.install(dir, fixture, fixture + ".onnx"));
     }

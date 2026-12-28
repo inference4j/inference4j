@@ -15,6 +15,7 @@
  */
 package io.github.inference4j.micronaut;
 
+import io.github.inference4j.micronaut.Inference4jProperties.DecisionModelProperties;
 import io.github.inference4j.micronaut.Inference4jProperties.PromptInjectionDetectorProperties;
 import io.github.inference4j.micronaut.Inference4jProperties.SearchRerankerProperties;
 import io.github.inference4j.micronaut.Inference4jProperties.ZeroShotEntityRecognizerProperties;
@@ -22,7 +23,9 @@ import io.github.inference4j.model.ModelSource;
 import io.github.inference4j.nlp.BertNerRecognizer;
 import io.github.inference4j.nlp.BgeSearchReranker;
 import io.github.inference4j.nlp.DebertaPromptInjectionDetector;
+import io.github.inference4j.nlp.DecisionModel;
 import io.github.inference4j.nlp.DistilBertTextClassifier;
+import io.github.inference4j.nlp.GliclassDecisionModel;
 import io.github.inference4j.nlp.GlinerEntityRecognizer;
 import io.github.inference4j.nlp.MiniLMSearchReranker;
 import io.github.inference4j.nlp.NamedEntityRecognizer;
@@ -153,6 +156,26 @@ public class Inference4jNlpFactory {
         }
         if (cfg.getStride() != null) {
             builder.stride(cfg.getStride());
+        }
+        return builder.build();
+    }
+
+    @Singleton
+    @Bean(preDestroy = "close")
+    @Requires(property = "inference4j.nlp.decision-model.enabled", value = "true")
+    @Requires(missingBeans = DecisionModel.class)
+    public DecisionModel decisionModel(Inference4jProperties properties, ModelSource modelSource) {
+        DecisionModelProperties cfg = properties.getNlp().getDecisionModel();
+        GliclassDecisionModel.Builder builder = GliclassDecisionModel.builder()
+                .modelSource(modelSource);
+        if (cfg.getModelId() != null && !cfg.getModelId().isBlank()) {
+            builder.modelId(cfg.getModelId());
+        }
+        if (cfg.getMaxLength() != null) {
+            builder.maxLength(cfg.getMaxLength());
+        }
+        if (cfg.getYesNoThreshold() != null) {
+            builder.yesNoThreshold(cfg.getYesNoThreshold());
         }
         return builder.build();
     }

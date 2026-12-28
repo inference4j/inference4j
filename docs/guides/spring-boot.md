@@ -76,6 +76,10 @@ inference4j:
 | `inference4j.nlp.search-reranker.model-id` | `String` | the model's default | Model ID. Unset, it is `inference4j/ms-marco-MiniLM-L-6-v2` for `minilm` and `inference4j/bge-reranker-v2-m3` (int8) for `bge` |
 | `inference4j.nlp.named-entity-recognizer.enabled` | `boolean` | `false` | Enable BERT NER recognizer |
 | `inference4j.nlp.named-entity-recognizer.model-id` | `String` | `inference4j/distilbert-NER` | Model ID |
+| `inference4j.nlp.decision-model.enabled` | `boolean` | `false` | Enable `DecisionModel` (`GliclassDecisionModel`) |
+| `inference4j.nlp.decision-model.model-id` | `String` | `inference4j/gliclass-v4-edge` | Model ID |
+| `inference4j.nlp.decision-model.max-length` | `int` | `2048` | Maximum sequence length per question |
+| `inference4j.nlp.decision-model.yes-no-threshold` | `float` | `0.5` | Threshold for `YesNoAnswer.value()` |
 | `inference4j.vision.image-classifier.enabled` | `boolean` | `false` | Enable ResNet image classifier |
 | `inference4j.vision.image-classifier.model-id` | `String` | `inference4j/resnet50-v1-7` | Model ID |
 | `inference4j.vision.object-detector.enabled` | `boolean` | `false` | Enable the object detector |

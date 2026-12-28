@@ -55,6 +55,10 @@ class Inference4jPropertiesTest {
                     .isEqualTo("inference4j/distilbert-NER");
             assertThat(props.getNlp().getPromptInjectionDetector().isEnabled()).isFalse();
             assertThat(props.getNlp().getZeroShotEntityRecognizer().getPreset()).isEqualTo(GlinerPreset.PII);
+            assertThat(props.getNlp().getDecisionModel().isEnabled()).isFalse();
+            assertThat(props.getNlp().getDecisionModel().getModelId()).isEqualTo("inference4j/gliclass-v4-edge");
+            assertThat(props.getNlp().getDecisionModel().getMaxLength()).isNull();
+            assertThat(props.getNlp().getDecisionModel().getYesNoThreshold()).isNull();
 
             assertThat(props.getVision().getImageClassifier().getModelId()).isEqualTo("inference4j/resnet50-v1-7");
             assertThat(props.getVision().getObjectDetector().getArchitecture())
@@ -100,6 +104,11 @@ class Inference4jPropertiesTest {
                 Map.entry("inference4j.nlp.zero-shot-entity-recognizer.preset", "small"),
                 Map.entry("inference4j.nlp.zero-shot-entity-recognizer.labels", List.of("person", "org")),
                 Map.entry("inference4j.nlp.zero-shot-entity-recognizer.multi-label", true),
+                Map.entry("inference4j.nlp.decision-model.enabled", true),
+                Map.entry("inference4j.nlp.decision-model.warmup", false),
+                Map.entry("inference4j.nlp.decision-model.model-id", "acme/custom-decision"),
+                Map.entry("inference4j.nlp.decision-model.max-length", 1024),
+                Map.entry("inference4j.nlp.decision-model.yes-no-threshold", 0.7f),
                 Map.entry("inference4j.nlp.text-classifier.warmup", false),
                 Map.entry("inference4j.vision.object-detector.architecture", "yolov8"),
                 Map.entry("inference4j.vision.pose-detector.confidence-threshold", 0.8f),
@@ -132,6 +141,10 @@ class Inference4jPropertiesTest {
             assertThat(props.getNlp().getZeroShotEntityRecognizer().getPreset()).isEqualTo(GlinerPreset.SMALL);
             assertThat(props.getNlp().getZeroShotEntityRecognizer().getLabels()).containsExactly("person", "org");
             assertThat(props.getNlp().getZeroShotEntityRecognizer().getMultiLabel()).isTrue();
+            assertThat(props.getNlp().getDecisionModel().isEnabled()).isTrue();
+            assertThat(props.getNlp().getDecisionModel().getModelId()).isEqualTo("acme/custom-decision");
+            assertThat(props.getNlp().getDecisionModel().getMaxLength()).isEqualTo(1024);
+            assertThat(props.getNlp().getDecisionModel().getYesNoThreshold()).isEqualTo(0.7f);
 
             assertThat(props.getVision().getObjectDetector().getArchitecture())
                     .isEqualTo(ObjectDetectorArchitecture.YOLOV8);

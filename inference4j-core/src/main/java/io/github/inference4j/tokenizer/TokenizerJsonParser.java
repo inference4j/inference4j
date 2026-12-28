@@ -24,11 +24,15 @@ import org.slf4j.LoggerFactory;
 
 import java.io.IOException;
 import java.nio.file.Path;
+import java.text.Normalizer;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.Iterator;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 import java.util.function.UnaryOperator;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -166,7 +170,8 @@ public final class TokenizerJsonParser {
      */
     /**
      * Builds the {@code normalizer} section of a {@code tokenizer.json}. Supports {@code Sequence},
-     * {@code Strip}, {@code Precompiled} and {@code Replace}; other types are skipped with a warning.
+     * {@code Strip}, {@code Precompiled}, {@code Replace}, {@code NFC}, {@code NFD}, {@code NFKC},
+     * {@code NFKD} and {@code Lowercase}; other types are skipped with a warning.
      */
     private static UnaryOperator<String> parseNormalizer(JsonNode node) {
         if (node == null || node.isNull()) {
@@ -208,6 +213,16 @@ public final class TokenizerJsonParser {
                 String replacement = Matcher.quoteReplacement(content);
                 return text -> regex.matcher(text).replaceAll(replacement);
             }
+            case "NFC":
+                return text -> Normalizer.normalize(text, Normalizer.Form.NFC);
+            case "NFD":
+                return text -> Normalizer.normalize(text, Normalizer.Form.NFD);
+            case "NFKC":
+                return text -> Normalizer.normalize(text, Normalizer.Form.NFKC);
+            case "NFKD":
+                return text -> Normalizer.normalize(text, Normalizer.Form.NFKD);
+            case "Lowercase":
+                return text -> text.toLowerCase(Locale.ROOT);
             default:
                 logger.warn("Unsupported tokenizer.json normalizer '{}' is skipped; tokenization may differ "
                         + "from the reference tokenizer", type);
@@ -310,6 +325,21 @@ public final class TokenizerJsonParser {
     }
 
     public static UnigramTokenizer.Builder parseUnigram(Path tokenizerJson) {
+        return parseUnigram(tokenizerJson, true);
+    }
+
+    /**
+     * Parses a HuggingFace {@code tokenizer.json} with a Unigram model and returns
+     * a pre-configured {@link UnigramTokenizer.Builder}.
+     *
+     * @param tokenizerJson        path to the {@code tokenizer.json} file
+     * @param includeAddedTokens   when {@code true}, registers {@code added_tokens} where {@code special: true}
+     *                             so they are matched atomically; pass {@code false} when tokenizing untrusted
+     *                             user text segment-by-segment so literal marker strings cannot inject special IDs
+     * @return a builder pre-configured with vocab, scores, and optionally added tokens
+     * @throws ModelSourceException if the file cannot be read or parsed
+     */
+    public static UnigramTokenizer.Builder parseUnigram(Path tokenizerJson, boolean includeAddedTokens) {
         try {
             ObjectMapper mapper = new ObjectMapper();
             JsonNode root = mapper.readTree(tokenizerJson.toFile());
@@ -326,13 +356,27 @@ public final class TokenizerJsonParser {
                         "tokenizer.json missing or invalid 'model.vocab' array: " + tokenizerJson);
             }
 
+            JsonNode addedTokensNode = root.get("added_tokens");
+            Set<String> excludedVocabTokens = new HashSet<>();
+            if (!includeAddedTokens && addedTokensNode != null && addedTokensNode.isArray()) {
+                for (JsonNode tokenNode : addedTokensNode) {
+                    JsonNode contentNode = tokenNode.get("content");
+                    if (contentNode != null && contentNode.isTextual()) {
+                        excludedVocabTokens.add(contentNode.textValue());
+                    }
+                }
+            }
+
             Map<String, Integer> vocab = new LinkedHashMap<>();
             float[] scores = new float[vocabNode.size()];
             for (int i = 0; i < vocabNode.size(); i++) {
                 JsonNode entry = vocabNode.get(i);
                 if (entry.isArray() && entry.size() >= 2) {
-                    vocab.put(entry.get(0).textValue(), i);
+                    String token = entry.get(0).textValue();
                     scores[i] = (float) entry.get(1).doubleValue();
+                    if (!excludedVocabTokens.contains(token)) {
+                        vocab.put(token, i);
+                    }
                 }
             }
 
@@ -353,14 +397,15 @@ public final class TokenizerJsonParser {
                 builder.byteFallback(byteFallbackNode.booleanValue());
             }
 
-            JsonNode addedTokensNode = root.get("added_tokens");
-            if (addedTokensNode != null && addedTokensNode.isArray()) {
-                for (JsonNode tokenNode : addedTokensNode) {
-                    JsonNode specialNode = tokenNode.get("special");
-                    if (specialNode != null && specialNode.asBoolean()) {
-                        JsonNode contentNode = tokenNode.get("content");
-                        if (contentNode != null) {
-                            builder.addedToken(contentNode.textValue());
+            if (includeAddedTokens) {
+                if (addedTokensNode != null && addedTokensNode.isArray()) {
+                    for (JsonNode tokenNode : addedTokensNode) {
+                        JsonNode specialNode = tokenNode.get("special");
+                        if (specialNode != null && specialNode.asBoolean()) {
+                            JsonNode contentNode = tokenNode.get("content");
+                            if (contentNode != null) {
+                                builder.addedToken(contentNode.textValue());
+                            }
                         }
                     }
                 }

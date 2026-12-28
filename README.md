@@ -35,6 +35,17 @@ try (var classifier = DebertaZeroShotClassifier.builder().build()) {
 }
 ```
 
+### Decision Models
+
+```java
+try (var model = GliclassDecisionModel.builder().build()) {
+    ChoiceAnswer team = model.decide(
+        "Our EU VAT invoice #8841 charged 21% despite our valid reverse-charge VAT ID.",
+        ChoiceQuestion.of("Which team should handle this ticket?", "billing", "technical_support", "security"));
+    // ChoiceAnswer[choice=billing, confidence=..., probabilities=...]
+}
+```
+
 ### Zero-Shot NER & PII Detection
 
 ```java

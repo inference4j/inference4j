@@ -19,6 +19,7 @@ import io.github.inference4j.audio.SpeechRecognizer;
 import io.github.inference4j.audio.SpeechSynthesizer;
 import io.github.inference4j.audio.VoiceActivityDetector;
 import io.github.inference4j.micronaut.Inference4jProperties.TaskProperties;
+import io.github.inference4j.nlp.DecisionModel;
 import io.github.inference4j.nlp.NamedEntityRecognizer;
 import io.github.inference4j.nlp.PromptInjectionDetector;
 import io.github.inference4j.nlp.SearchReranker;
@@ -58,6 +59,7 @@ public class Inference4jWarmupListener implements ApplicationEventListener<Start
         warmupIfRequested(properties.getNlp().getNamedEntityRecognizer(), NamedEntityRecognizer.class);
         warmupIfRequested(properties.getNlp().getPromptInjectionDetector(), PromptInjectionDetector.class);
         warmupIfRequested(properties.getNlp().getZeroShotEntityRecognizer(), ZeroShotEntityRecognizer.class);
+        warmupIfRequested(properties.getNlp().getDecisionModel(), DecisionModel.class);
 
         warmupIfRequested(properties.getVision().getImageClassifier(), ImageClassifier.class);
         warmupIfRequested(properties.getVision().getObjectDetector(), ObjectDetector.class);
