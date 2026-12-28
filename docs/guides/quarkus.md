@@ -7,23 +7,18 @@ automatic native resource cleanup, observability integrations, and GraalVM/Mandr
 
     `quarkus-inference4j` is hosted in **Quarkiverse** at
     [quarkiverse/quarkus-inference4j](https://github.com/quarkiverse/quarkus-inference4j) (publishing under
-    `io.quarkiverse.inference4j`) while awaiting the **inference4j 0.16.0** release on Maven Central for its first
-    release.
+    `io.quarkiverse.inference4j`) and is awaiting its first Quarkiverse release.
 
-    Until 0.16.0 and the first Quarkiverse release land:
-
-    - For standalone `inference4j` usage before 0.16.0, use [JitPack](../getting-started/installation.md#pre-release-snapshots-jitpack)
-      (`com.github.inference4j.inference4j:inference4j-*:main-SNAPSHOT`).
-    - For `quarkus-inference4j`, publish `inference4j` to your local Maven repository (`~/.m2`) and install
-      `quarkus-inference4j` locally (do not mix JitPack and `io.github.inference4j` coordinates in the same build):
+    Until the first Quarkiverse release lands, install `quarkus-inference4j` locally from source (it resolves
+    `inference4j` `0.16.0` from Maven Central once `quarkus-inference4j` bumps `<inference4j.version>` to `0.16.0`):
 
     ```bash
-    git clone https://github.com/inference4j/inference4j.git
     git clone https://github.com/quarkiverse/quarkus-inference4j.git
-
-    ./inference4j/gradlew -p inference4j publishToMavenLocal -Pversion=0.15.1-SNAPSHOT
-    mvn -f quarkus-inference4j/pom.xml install -DskipTests
+    mvn -f quarkus-inference4j/pom.xml install -DskipTests -Dinference4j.version=0.16.0
     ```
+
+    If `quarkus-inference4j/pom.xml` still declares `0.15.1-SNAPSHOT`, also override `<inference4j.version>0.16.0</inference4j.version>`
+    in your application build (because the installed parent POM is not flattened).
 
     The `io.quarkiverse.inference4j` coordinates below work today against a locally installed build.
 
@@ -32,7 +27,7 @@ automatic native resource cleanup, observability integrations, and GraalVM/Mandr
 | | |
 |---|---|
 | **Quarkus** | 3.40 LTS (Java 17+) |
-| **inference4j** | 0.16.0 (currently pre-release snapshot) |
+| **inference4j** | 0.16.0 |
 | **ONNX Runtime** | 1.32.0 (pinned by `quarkus-inference4j-bom`) |
 
 ## Modules
