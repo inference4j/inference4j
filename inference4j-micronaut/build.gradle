@@ -21,6 +21,8 @@ dependencies {
     compileOnly 'io.micronaut.serde:micronaut-serde-api'
     // Pure annotation jar mapped by micronaut-serde-processor (@JsonInclude(NON_NULL)) to emit empty lists
     compileOnly 'com.fasterxml.jackson.core:jackson-annotations:2.18.3'
+    // Optional: GraalVM Native Image hosted Feature API (Java 11 bytecode, zero runtime dependency)
+    compileOnly 'org.graalvm.sdk:nativeimage:25.0.4.1'
 
     annotationProcessor platform("io.micronaut.platform:micronaut-platform:${micronautVersion}")
     annotationProcessor 'io.micronaut:micronaut-inject-java'
@@ -37,6 +39,7 @@ dependencies {
     testImplementation 'io.micronaut:micronaut-http-client'
     testImplementation 'io.micronaut.serde:micronaut-serde-jackson'
     testImplementation 'io.micronaut.test:micronaut-test-junit5'
+    testImplementation 'org.graalvm.sdk:nativeimage:25.0.4.1'
 
     testAnnotationProcessor platform("io.micronaut.platform:micronaut-platform:${micronautVersion}")
     testAnnotationProcessor 'io.micronaut:micronaut-inject-java'

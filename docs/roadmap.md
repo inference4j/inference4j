@@ -279,6 +279,14 @@ and plain HuggingFace exports.
 - [ ] **Audio-in chat** — LFM2 / Phi-4-multimodal through `inference4j-genai` ([#89](https://github.com/inference4j/inference4j/issues/89))
 - [ ] **License-restricted LLMs** — Llama-3.2 and Gemma-3 through a user-supplied source ([#110](https://github.com/inference4j/inference4j/issues/110))
 
+## Planned — 0.16.0
+
+### Frameworks & Native Image
+
+- [x] **Micronaut 4 integration** — `inference4j-micronaut`: lazy task beans, warmup, Micrometer, zero-instantiation
+      `HealthIndicator`, `@Endpoint(id = "models")`, dashboard, optional LangChain4j adapters, and bundled GraalVM
+      Native Image feature ([#278](https://github.com/inference4j/inference4j/issues/278))
+
 ## Unscheduled
 
 - [ ] **More embedding models** — Qwen3-Embedding-0.6B (needs last-token pooling and a non-BERT input path) and
