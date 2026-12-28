@@ -37,7 +37,8 @@ import static org.assertj.core.api.Assertions.within;
 /**
  * Expected texts come from a Python port of Moonshine's C++ runtime that matches the official
  * {@code moonshine-voice} library token for token, run on the same 16 kHz audio with the ONNX Runtime
- * version core uses (1.28). Another runtime version can flip a low-confidence punctuation token.
+ * version core uses (1.32; 1.28 gave the same text). Another runtime version can flip a low-confidence
+ * punctuation token.
  *
  * <p>Tiny is checked by word error rate against the true transcript instead: its output has near-ties
  * that flip between machines (CI's runner gives "ask what", a local run "as what"), see #141.

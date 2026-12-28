@@ -41,14 +41,12 @@ import static org.assertj.core.api.Assertions.assertThat;
 /**
  * {@link KokoroSynthesizer} against Kokoro's reference: phonemes from {@code kokoro} 0.9.4's {@code KPipeline}
  * (misaki 0.9.4; British phonemes for the {@code bf_}/{@code bm_} cases) run through the published q8
- * {@code model.onnx} in Python with ONNX Runtime 1.28, the version this build uses (fixtures from onnx-exporter's
- * Kokoro validation, regenerated for 1.28).
+ * {@code model.onnx} in Python with ONNX Runtime 1.32, the version this build uses (fixtures from onnx-exporter's
+ * Kokoro validation).
  *
- * <p>The q8 graph is deterministic for a given ONNX Runtime version and thread count, but its duration predictor
- * rounds differently across versions: ORT 1.32 makes these cases 600 to 1200 samples longer or shorter. Given the
- * reference phonemes, input ids, style row and sample counts must match exactly; the waveform matched bit for bit
- * when measured and is checked with a margin for other CPUs. With the default {@code EnglishPhonemizer}, the
- * American cases must give the reference phonemes.
+ * <p>Given the reference phonemes, input ids, style row and 24 kHz sample rate must match exactly; with the default
+ * {@code EnglishPhonemizer}, the American cases must give the reference phonemes. Additional tests check determinism,
+ * speed ordering, voice coverage, and chunking.
  */
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
 class KokoroSynthesizerModelTest {

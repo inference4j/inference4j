@@ -31,6 +31,7 @@ import io.github.inference4j.InferenceSession;
 import io.github.inference4j.Tensor;
 import io.github.inference4j.exception.InferenceException;
 import io.github.inference4j.model.AbstractModelBuilder;
+import io.github.inference4j.preprocessing.image.ImagePixels;
 import io.github.inference4j.session.SessionConfigurer;
 
 /**
@@ -165,7 +166,7 @@ public class Sam2Segmenter implements PromptableSegmenter {
     static Tensor imageToTensor(BufferedImage image) {
         int w = image.getWidth();
         int h = image.getHeight();
-        int[] rgb = image.getRGB(0, 0, w, h, null, 0, w);
+        int[] rgb = ImagePixels.rgb(image);
         int[] resized = PilImages.resizeBilinear(rgb, w, h, INPUT_SIZE, INPUT_SIZE);
 
         int plane = INPUT_SIZE * INPUT_SIZE;

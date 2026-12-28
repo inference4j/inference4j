@@ -58,6 +58,7 @@ official onnxruntime-genai Java release JAR on Maven Central:
 
 | inference4j | onnxruntime-genai | ONNX Runtime |
 |-------------|-------------------|--------------|
+| 0.16.0      | 0.17.0            | 1.32.0       |
 | 0.13.0      | 0.17.0            | 1.28.0       |
 | 0.10.1      | 0.15.2            | 1.26.0       |
 | 0.10.0      | 0.12.0            | 1.23.0       |

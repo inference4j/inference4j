@@ -20,6 +20,8 @@ import java.awt.Color;
 import java.awt.image.BufferedImage;
 import java.util.Optional;
 
+import io.github.inference4j.preprocessing.image.ImagePixels;
+
 /**
  * A per-pixel mask of one object or region in an image.
  *
@@ -128,10 +130,11 @@ public record SegmentationMask(boolean[][] mask, int width, int height, float sc
     public BufferedImage applyTo(BufferedImage image) {
         requireSameSize(image);
         BufferedImage cutout = new BufferedImage(width, height, BufferedImage.TYPE_INT_ARGB);
+        int[] pixels = ImagePixels.rgb(image);
         for (int y = 0; y < height; y++) {
             for (int x = 0; x < width; x++) {
                 if (mask[y][x]) {
-                    cutout.setRGB(x, y, 0xFF000000 | (image.getRGB(x, y) & 0x00FFFFFF));
+                    cutout.setRGB(x, y, 0xFF000000 | (pixels[y * width + x] & 0x00FFFFFF));
                 }
             }
         }
@@ -149,9 +152,10 @@ public record SegmentationMask(boolean[][] mask, int width, int height, float sc
     public BufferedImage overlay(BufferedImage image, Color color) {
         requireSameSize(image);
         BufferedImage result = new BufferedImage(width, height, BufferedImage.TYPE_INT_RGB);
+        int[] pixels = ImagePixels.rgb(image);
         for (int y = 0; y < height; y++) {
             for (int x = 0; x < width; x++) {
-                int rgb = image.getRGB(x, y);
+                int rgb = pixels[y * width + x];
                 result.setRGB(x, y, mask[y][x] ? blend(rgb, color) : rgb);
             }
         }

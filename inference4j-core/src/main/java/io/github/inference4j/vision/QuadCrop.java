@@ -16,6 +16,8 @@
 
 package io.github.inference4j.vision;
 
+import io.github.inference4j.preprocessing.image.ImagePixels;
+
 import java.awt.image.BufferedImage;
 import java.util.List;
 
@@ -60,7 +62,7 @@ public final class QuadCrop {
 
         int srcWidth = image.getWidth();
         int srcHeight = image.getHeight();
-        int[] src = image.getRGB(0, 0, srcWidth, srcHeight, null, 0, srcWidth);
+        int[] src = ImagePixels.rgb(image);
         int[] dst = new int[width * height];
         for (int y = 0; y < height; y++) {
             for (int x = 0; x < width; x++) {

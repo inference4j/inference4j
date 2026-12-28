@@ -98,6 +98,17 @@ class DetectionOpsTest {
     // --- Image to tensor ---
 
     @Test
+    void pixelsOfAGrayscaleImageAreItsStoredLevels() {
+        BufferedImage gray = new BufferedImage(2, 1, BufferedImage.TYPE_BYTE_GRAY);
+        gray.getRaster().setSamples(0, 0, 2, 1, 0, new int[]{64, 200});
+
+        int[] pixels = DetectionOps.pixels(gray);
+
+        assertThat(pixels[0] & 0xFFFFFF).isEqualTo(0x404040);
+        assertThat(pixels[1] & 0xFFFFFF).isEqualTo(0xC8C8C8);
+    }
+
+    @Test
     void toChwSplitsChannelsIntoPlanesScaledToUnitRange() {
         int[] pixels = {0xFF0000, 0x00FF00, 0x0000FF, 0x336699};
 

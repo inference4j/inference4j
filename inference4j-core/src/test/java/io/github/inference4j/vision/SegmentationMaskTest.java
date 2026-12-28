@@ -89,6 +89,19 @@ class SegmentationMaskTest {
     }
 
     @Test
+    void grayscaleImageKeepsItsLevelsInCutoutAndOverlay() {
+        BufferedImage gray = new BufferedImage(4, 3, BufferedImage.TYPE_BYTE_GRAY);
+        for (int y = 0; y < 3; y++) {
+            for (int x = 0; x < 4; x++) {
+                gray.getRaster().setSample(x, y, 0, 64);
+            }
+        }
+
+        assertThat(square().applyTo(gray).getRGB(1, 1)).isEqualTo(0xFF404040);
+        assertThat(square().overlay(gray, Color.WHITE).getRGB(0, 0) & 0xFFFFFF).isEqualTo(0x404040);
+    }
+
+    @Test
     void overlayBlendsColourOnlyInsideMask() {
         BufferedImage result = square().overlay(solid(4, 3, 0x000000), Color.WHITE);
 

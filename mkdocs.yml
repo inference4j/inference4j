@@ -89,6 +89,8 @@ nav:
     - Model Loading: guides/model-loading.md
     - Hardware Acceleration: guides/hardware-acceleration.md
     - Spring Boot: guides/spring-boot.md
+    - Quarkus: guides/quarkus.md
+    - Micronaut: guides/micronaut.md
     - LangChain4j:
       - Overview: guides/langchain4j/index.md
       - Embedding Model: guides/langchain4j/embeddings.md

@@ -42,6 +42,21 @@ class QuadCropTest {
     }
 
     @Test
+    void aGrayscalePageKeepsItsLevelsInTheCrop() {
+        BufferedImage page = new BufferedImage(40, 30, BufferedImage.TYPE_BYTE_GRAY);
+        for (int y = 0; y < 30; y++) {
+            for (int x = 0; x < 40; x++) {
+                page.getRaster().setSample(x, y, 0, 64);
+            }
+        }
+
+        BufferedImage crop = QuadCrop.crop(page, rectangle(5, 7, 25, 17));
+
+        // Not the 0x898989 BufferedImage.getRGB makes of a gray level of 64
+        assertThat(crop.getRGB(3, 3) & 0xFFFFFF).isEqualTo(0x404040);
+    }
+
+    @Test
     void aTallRegionIsTurnedCounterClockwise() {
         BufferedImage image = pattern(40, 40);
 

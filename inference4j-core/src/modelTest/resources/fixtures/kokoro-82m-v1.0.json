@@ -6,7 +6,7 @@
   "graph_sha256": "fbae9257e1e05ffc727e951ef9b9c98418e6d79f1c9b6b13bd59f5c9028a1478",
   "deterministic": true,
   "sample_rate": 24000,
-  "generated_with": "onnxruntime 1.28.0 (the version inference4j's Java build uses), CPU, intra_op_num_threads=4",
+  "generated_with": "onnxruntime 1.32.0 (the version inference4j's Java build uses), CPU, intra_op_num_threads=4",
   "waveform_format": "raw little-endian float32, mono; .wav is 16-bit PCM for listening",
   "phonemes_from": "kokoro 0.9.4 KPipeline (misaki 0.9.4, lang 'a' for af_/am_, 'b' for bf_/bm_)",
   "cases": [
@@ -68,11 +68,10 @@
         0
       ],
       "style_row": 47,
-      "samples": 78000,
+      "samples": 78600,
       "waveform_f32": "af_heart-1_0.f32",
       "wav": "af_heart-1_0.wav",
-      "reference_pipeline_samples": 78000,
-      "samples_ort_1_32": 78600
+      "reference_pipeline_samples": 78000
     },
     {
       "voice": "af_bella",
@@ -163,11 +162,10 @@
         0
       ],
       "style_row": 78,
-      "samples": 138600,
+      "samples": 137400,
       "waveform_f32": "af_bella-1_0.f32",
       "wav": "af_bella-1_0.wav",
-      "reference_pipeline_samples": 138600,
-      "samples_ort_1_32": 137400
+      "reference_pipeline_samples": 138600
     },
     {
       "voice": "am_michael",
@@ -251,11 +249,10 @@
         0
       ],
       "style_row": 71,
-      "samples": 104400,
+      "samples": 103800,
       "waveform_f32": "am_michael-1_2.f32",
       "wav": "am_michael-1_2.wav",
-      "reference_pipeline_samples": 102600,
-      "samples_ort_1_32": 103800
+      "reference_pipeline_samples": 102600
     },
     {
       "voice": "bf_emma",
@@ -311,11 +308,10 @@
         0
       ],
       "style_row": 43,
-      "samples": 72000,
+      "samples": 73200,
       "waveform_f32": "bf_emma-1_0.f32",
       "wav": "bf_emma-1_0.wav",
-      "reference_pipeline_samples": 72000,
-      "samples_ort_1_32": 73200
+      "reference_pipeline_samples": 72000
     },
     {
       "voice": "bm_george",
@@ -370,12 +366,10 @@
         0
       ],
       "style_row": 42,
-      "samples": 86400,
+      "samples": 85800,
       "waveform_f32": "bm_george-0_9.f32",
       "wav": "bm_george-0_9.wav",
-      "reference_pipeline_samples": 86400,
-      "samples_ort_1_32": 85800
+      "reference_pipeline_samples": 86400
     }
-  ],
-  "note": "samples and waveforms from ONNX Runtime 1.28.0; samples_ort_1_32 holds the ORT 1.32 length of the parent fixture. The q8 duration predictor rounds differently across ORT versions, so lengths shift by 600 to 1200 samples between them."
+  ]
 }

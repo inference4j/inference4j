@@ -16,6 +16,7 @@
 
 package io.github.inference4j.vision;
 
+import io.github.inference4j.preprocessing.image.ImagePixels;
 import io.github.inference4j.preprocessing.image.Labels;
 import io.github.inference4j.processing.MathOps;
 
@@ -99,11 +100,12 @@ public final class DetectionOps {
 
     // --- Image to tensor ---
 
-    /** The packed RGB pixels of an image, row by row. */
+    /**
+     * The packed RGB pixels of an image, row by row. A grayscale image keeps its stored levels, see
+     * {@link ImagePixels}.
+     */
     public static int[] pixels(BufferedImage image) {
-        int width = image.getWidth();
-        int height = image.getHeight();
-        return image.getRGB(0, 0, width, height, null, 0, width);
+        return ImagePixels.rgb(image);
     }
 
     /**

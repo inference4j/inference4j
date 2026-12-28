@@ -211,8 +211,7 @@ super-resolution are unblocked behind it.
 
 - [x] **OCR recognizer and `OcrPipeline`** — PaddleOCR PP-OCRv6 (small and tiny) line detector and CTC recognizer,
       composed by `OcrPipeline`; `CraftTextDetector` fits as an alternative detector
-      ([#106](https://github.com/inference4j/inference4j/issues/106)). TrOCR for handwriting follows
-      ([#128](https://github.com/inference4j/inference4j/issues/128))
+      ([#106](https://github.com/inference4j/inference4j/issues/106))
 - [x] **CRAFT detects with its default thresholds** — post-processing now follows the reference implementation
       (max text score, separate link threshold, dilation, rotated boxes), matching it region for region
       ([#130](https://github.com/inference4j/inference4j/issues/130))
@@ -279,11 +278,19 @@ and plain HuggingFace exports.
 - [ ] **Audio-in chat** — LFM2 / Phi-4-multimodal through `inference4j-genai` ([#89](https://github.com/inference4j/inference4j/issues/89))
 - [ ] **License-restricted LLMs** — Llama-3.2 and Gemma-3 through a user-supplied source ([#110](https://github.com/inference4j/inference4j/issues/110))
 
-## Since 0.15.0
+## Planned — 0.16.0
+
+### Vision & documents
 
 - [x] **Handwriting recognition** — `TrOcrRecognizer`: Microsoft's TrOCR (small and base, handwritten and printed)
       as a `TextRecognizer` for `OcrPipeline`, matching `transformers` line for line on IAM handwriting. The
       encoder-decoder engine now takes an image encoder ([#128](https://github.com/inference4j/inference4j/issues/128))
+
+### Frameworks & Native Image
+
+- [x] **Micronaut 4 integration** — `inference4j-micronaut`: lazy task beans, warmup, Micrometer, zero-instantiation
+      `HealthIndicator`, `@Endpoint(id = "models")`, dashboard, optional LangChain4j adapters, and bundled GraalVM
+      Native Image feature ([#278](https://github.com/inference4j/inference4j/issues/278))
 
 ## Unscheduled
 

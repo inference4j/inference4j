@@ -80,16 +80,26 @@ Add the adapter module next to the LangChain4j dependencies. It includes `infere
 - The chat model adapters and `WhisperSpeechModel` require `inference4j-genai`. All other models on these pages are
   in `inference4j-core`.
 
+!!! tip "Quarkus"
+    Using `quarkus-langchain4j`? The incubating `quarkus-inference4j-langchain4j` companion module provides CDI beans
+    for `@InputGuardrails`, `EmbeddingModel`, `ScoringModel`, `Inference4jPiiRedactor`, and the document parsers, plus
+    a build-time ONNX Runtime `>= 1.32.0` guard. See the [Quarkus guide](../quarkus.md).
+
+!!! tip "Micronaut"
+    Using Micronaut 4? `inference4j-micronaut` provides optional factory beans for all 7 LangChain4j adapters with
+    runtime checks for `langchain4j-core >= 1.21.0` and `onnxruntime >= 1.32.0`. See the
+    [Micronaut guide](../micronaut.md#langchain4j-adapters).
+
 !!! note "Experimental LangChain4j APIs"
     LangChain4j marks guardrails and the embedding request API (`EmbeddingInputType`) as experimental. They may
     change in a later LangChain4j release.
 
 !!! warning "ONNX Runtime version"
-    inference4j requires ONNX Runtime 1.28.0. LangChain4j's in-process modules (`langchain4j-embeddings-*`,
+    inference4j requires ONNX Runtime 1.32.0. LangChain4j's in-process modules (`langchain4j-embeddings-*`,
     `langchain4j-onnx-scoring`, and `langchain4j-easy-rag`, which includes an embedding module) declare ONNX
-    Runtime 1.23.2. When both are on the classpath, make sure the build resolves 1.28.0: Gradle selects the newer
+    Runtime 1.23.2. When both are on the classpath, make sure the build resolves 1.32.0: Gradle selects the newer
     version, Maven selects the version declared closest to the project. LangChain4j's ONNX modules are not tested
-    with 1.28.0.
+    with 1.32.0.
 
 ## Quick start
 
