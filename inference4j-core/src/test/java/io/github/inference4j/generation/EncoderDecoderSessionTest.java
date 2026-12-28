@@ -30,6 +30,7 @@ import java.util.Set;
 import java.util.function.UnaryOperator;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyMap;
 import static org.mockito.ArgumentMatchers.anySet;
@@ -271,6 +272,38 @@ class EncoderDecoderSessionTest {
         verify(firstSteps.get(0)).close();
         verify(firstSteps.get(1), never()).close();
         assertThat(session.cacheSequenceLength()).isEqualTo(1);
+    }
+
+    @Test
+    void prefillClosesFirstStepAndLeavesStateEmptyWhenLogitExtractionFails() {
+        NativeTensors badStep = mock(NativeTensors.class);
+        when(badStep.copy("logits")).thenThrow(new IllegalStateException("missing logits"));
+        when(decoderSession.runNative(anyMap(), any(), any(NativeTensors.class))).thenReturn(badStep);
+
+        assertThatThrownBy(() -> session.prefill(new long[]{10, 20}))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("missing logits");
+
+        verify(badStep).close();
+        assertThat(session.cacheSequenceLength()).isZero();
+    }
+
+    @Test
+    void decodeClosesStepAndPreservesPreviousCacheWhenLogitExtractionFails() {
+        session.prefill(new long[]{10, 20});
+        session.decode(42L);
+        NativeTensors badStep = mock(NativeTensors.class);
+        when(badStep.copy("logits")).thenThrow(new IllegalStateException("missing logits"));
+        when(decoderWithPastSession.runNative(anyMap(), any(), any(NativeTensors.class), any(NativeTensors.class)))
+                .thenReturn(badStep);
+
+        assertThatThrownBy(() -> session.decode(43L))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("missing logits");
+
+        verify(badStep).close();
+        verify(selfCaches.get(1).kept(), never()).close();
+        assertThat(session.cacheSequenceLength()).isEqualTo(2);
     }
 
     @Test

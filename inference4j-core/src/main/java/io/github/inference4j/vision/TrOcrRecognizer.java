@@ -105,6 +105,7 @@ public class TrOcrRecognizer implements TextRecognizer {
     private final int eosTokenId;
     private final int maxNewTokens;
     private final ReentrantLock lock = new ReentrantLock();
+    private volatile boolean closed;
 
     private TrOcrRecognizer(EncoderDecoderSession session, String imageInput, ImageProcessor processor,
                             TokenDecoder decoder, int eosTokenId, int maxNewTokens) {
@@ -155,6 +156,9 @@ public class TrOcrRecognizer implements TextRecognizer {
      */
     @Override
     public RecognizedText recognize(BufferedImage lineImage) {
+        if (closed) {
+            throw new IllegalStateException("TrOcrRecognizer is closed");
+        }
         Map<String, Tensor> image = Map.of(imageInput, processor.pixelValues(lineImage));
         int[] tokens = new int[maxNewTokens];
         int count = 0;
@@ -162,6 +166,9 @@ public class TrOcrRecognizer implements TextRecognizer {
 
         lock.lock();
         try {
+            if (closed) {
+                throw new IllegalStateException("TrOcrRecognizer is closed");
+            }
             try {
                 ForwardResult step = session.prefill(image);
                 while (true) {
@@ -185,13 +192,14 @@ public class TrOcrRecognizer implements TextRecognizer {
         }
 
         String text = decoder.decode(Arrays.copyOf(tokens, count));
-        return new RecognizedText(text, count == 0 ? 0f : (float) (probabilitySum / count));
+        return new RecognizedText(text, text.isEmpty() ? 0f : (float) (probabilitySum / count));
     }
 
     @Override
     public void close() {
         lock.lock();
         try {
+            closed = true;
             session.close();
         } finally {
             lock.unlock();
@@ -251,16 +259,30 @@ public class TrOcrRecognizer implements TextRecognizer {
                         + "; only 2 (bilinear) and 3 (bicubic) are supported");
             }
             return new ImageProcessor(width, height, resample == PIL_BICUBIC,
-                    channels(config, "image_mean"), channels(config, "image_std"), grayscale);
+                    channels(config, "image_mean", false), channels(config, "image_std", true), grayscale);
         }
 
-        private static float[] channels(JsonNode config, String field) {
+        private static float[] channels(JsonNode config, String field, boolean nonZero) {
             JsonNode values = config.path(field);
             if (!values.isArray() || values.size() != 3) {
                 throw new ModelLoadException("preprocessor_config.json needs three values in " + field);
             }
-            return new float[]{(float) values.get(0).asDouble(), (float) values.get(1).asDouble(),
-                    (float) values.get(2).asDouble()};
+            float[] result = new float[3];
+            for (int i = 0; i < 3; i++) {
+                JsonNode node = values.get(i);
+                if (!node.isNumber()) {
+                    throw new ModelLoadException("preprocessor_config.json needs numeric values in " + field);
+                }
+                float value = (float) node.asDouble();
+                if (!Float.isFinite(value)) {
+                    throw new ModelLoadException("preprocessor_config.json has non-finite value in " + field);
+                }
+                if (nonZero && value == 0f) {
+                    throw new ModelLoadException("preprocessor_config.json has zero value in " + field);
+                }
+                result[i] = value;
+            }
+            return result;
         }
 
         Tensor pixelValues(BufferedImage image) {

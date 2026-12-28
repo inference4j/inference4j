@@ -81,9 +81,12 @@ final class PilImages {
     }
 
     private static int[] resize(int[] src, int srcWidth, int srcHeight, int dstWidth, int dstHeight, Filter filter) {
+        if (srcWidth == dstWidth && srcHeight == dstHeight) {
+            return src.clone();
+        }
         int[] horizontal = srcWidth == dstWidth ? src
                 : resizeAxis(src, srcWidth, srcHeight, dstWidth, true, filter);
-        return srcHeight == dstHeight ? horizontal.clone()
+        return srcHeight == dstHeight ? horizontal
                 : resizeAxis(horizontal, dstWidth, srcHeight, dstHeight, false, filter);
     }
 

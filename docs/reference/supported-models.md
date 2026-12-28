@@ -173,7 +173,7 @@ A comprehensive view of all supported models, organized by architecture:
 | CRAFT | N/A | `CraftTextDetector` | Text detection in images |
 | PP-OCRv6 (small / tiny) detection | N/A | `PaddleTextDetector` | Text line detection |
 | PP-OCRv6 (small / tiny) recognition | Character dictionary (`inference.yml`) | `PaddleTextRecognizer` | Text recognition (OCR) |
-| TrOCR (small / base; handwritten / printed) | SentencePiece Unigram (small), byte-level BPE (base) | `TrOcrRecognizer` | Handwriting recognition, English (MIT) |
+| TrOCR (small / base; handwritten / printed) | SentencePiece Unigram (small), byte-level BPE (base) | `TrOcrRecognizer` | Handwriting and receipt recognition, English (MIT) |
 | Depth Anything V2 Small | N/A | `DepthAnythingEstimator` | Monocular depth estimation |
 | SAM 2.1 Hiera Tiny | N/A | `Sam2Segmenter` | Promptable segmentation (click or box → mask) |
 

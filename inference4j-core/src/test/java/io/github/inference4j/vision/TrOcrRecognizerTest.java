@@ -281,12 +281,41 @@ class TrOcrRecognizerTest {
     }
 
     @Test
+    void lineWithOnlySpecialTokensIsEmptyWithZeroConfidence() {
+        // stride 1 emits token 3 (<unk>, a special token) first; stopping after 1 token yields empty text
+        try (TextRecognizer recognizer = build(TrOcrRecognizer.baseHandwritten().maxNewTokens(1))) {
+            assertThat(recognizer.recognize(line(BLACK))).isEqualTo(new RecognizedText("", 0f));
+        }
+    }
+
+    @Test
+    void preprocessorConfigWithNonNumericMeanFails() {
+        write("preprocessor_config.json", """
+                {"size": 8, "resample": 2, "image_mean": ["bad", 0.5, 0.5], "image_std": [0.5, 0.5, 0.5]}""");
+
+        assertThatThrownBy(() -> build(TrOcrRecognizer.baseHandwritten()))
+                .isInstanceOf(ModelLoadException.class)
+                .hasMessageContaining("numeric");
+    }
+
+    @Test
+    void preprocessorConfigWithZeroStdFails() {
+        write("preprocessor_config.json", """
+                {"size": 8, "resample": 2, "image_mean": [0.5, 0.5, 0.5], "image_std": [0.5, 0.0, 0.5]}""");
+
+        assertThatThrownBy(() -> build(TrOcrRecognizer.baseHandwritten()))
+                .isInstanceOf(ModelLoadException.class)
+                .hasMessageContaining("zero");
+    }
+
+    @Test
     void closedRecognizerRejectsRecognize() {
         TextRecognizer recognizer = build(TrOcrRecognizer.baseHandwritten());
 
         recognizer.close();
 
-        assertThatThrownBy(() -> recognizer.recognize(line(BLACK))).isInstanceOf(IllegalStateException.class);
+        // Fail fast before preprocessing the image
+        assertThatThrownBy(() -> recognizer.recognize((BufferedImage) null)).isInstanceOf(IllegalStateException.class);
     }
 
     @Test

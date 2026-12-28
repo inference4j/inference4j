@@ -133,19 +133,29 @@ public class EncoderDecoderSession implements GenerativeSession {
     /** Runs the encoder and the first decoder step; {@code attentionMask} is {@code null} when nothing is masked. */
     private ForwardResult start(Map<String, Tensor> encoderInputs, Tensor attentionMask) {
         releaseCaches();
-        this.encoderAttentionMask = attentionMask;
 
         NativeTensors step;
         try (NativeTensors encoderOutputs = encoderSession.runNative(
                 encoderInputs, Set.of("last_hidden_state"), NativeTensors.empty())) {
             NativeTensors hiddenStates = encoderOutputs.rename(name -> "encoder_hidden_states");
-            step = decoderSession.runNative(decoderInputs(decoderStartTokenId), null, hiddenStates);
+            step = decoderSession.runNative(decoderInputs(decoderStartTokenId, attentionMask), null, hiddenStates);
         }
 
-        float[] logits = lastLogits(step);
+        float[] logits;
+        NativeTensors crossCache;
+        NativeTensors selfCache;
+        try {
+            logits = lastLogits(step);
+            crossCache = step.select(crossAttentionOutputNames).rename(EncoderDecoderSession::pastName);
+            selfCache = step.select(selfAttentionOutputNames).rename(EncoderDecoderSession::pastName);
+        } catch (RuntimeException e) {
+            step.close();
+            throw e;
+        }
+        this.encoderAttentionMask = attentionMask;
         this.firstStep = step;
-        this.crossAttentionCache = step.select(crossAttentionOutputNames).rename(EncoderDecoderSession::pastName);
-        this.selfAttentionCache = step.select(selfAttentionOutputNames).rename(EncoderDecoderSession::pastName);
+        this.crossAttentionCache = crossCache;
+        this.selfAttentionCache = selfCache;
         this.sequenceLength = 1;
 
         return new ForwardResult(logits);
@@ -155,10 +165,18 @@ public class EncoderDecoderSession implements GenerativeSession {
     public ForwardResult decode(long tokenId) {
         NativeTensors step = decoderWithPastSession.runNative(
                 decoderInputs(tokenId), decodeOutputNames, crossAttentionCache, selfAttentionCache);
-        float[] logits = lastLogits(step);
+        float[] logits;
+        NativeTensors nextSelfCache;
+        try {
+            logits = lastLogits(step);
+            nextSelfCache = step.select(selfAttentionOutputNames).rename(EncoderDecoderSession::pastName);
+        } catch (RuntimeException e) {
+            step.close();
+            throw e;
+        }
 
         NativeTensors previous = this.selfAttentionCache;
-        this.selfAttentionCache = step.select(selfAttentionOutputNames).rename(EncoderDecoderSession::pastName);
+        this.selfAttentionCache = nextSelfCache;
         // The first step's self-attention cache shares its memory with the cross-attention cache,
         // which must outlive it; it is freed with the cross-attention cache instead.
         if (sequenceLength > 1) {
@@ -199,10 +217,14 @@ public class EncoderDecoderSession implements GenerativeSession {
 
     /** One token for the decoder, with the encoder attention mask when the encoder input has one. */
     private Map<String, Tensor> decoderInputs(long tokenId) {
+        return decoderInputs(tokenId, this.encoderAttentionMask);
+    }
+
+    private static Map<String, Tensor> decoderInputs(long tokenId, Tensor attentionMask) {
         Map<String, Tensor> inputs = new LinkedHashMap<>();
         inputs.put("input_ids", Tensor.fromLongs(new long[]{tokenId}, new long[]{1, 1}));
-        if (encoderAttentionMask != null) {
-            inputs.put("encoder_attention_mask", encoderAttentionMask);
+        if (attentionMask != null) {
+            inputs.put("encoder_attention_mask", attentionMask);
         }
         return inputs;
     }
