@@ -107,6 +107,8 @@ public class Inference4jProperties {
 
 		private TaskProperties namedEntityRecognizer = new TaskProperties("inference4j/distilbert-NER");
 
+		private DecisionModelProperties decisionModel = new DecisionModelProperties();
+
 		public TaskProperties getTextClassifier() {
 			return textClassifier;
 		}
@@ -137,6 +139,45 @@ public class Inference4jProperties {
 
 		public void setNamedEntityRecognizer(TaskProperties namedEntityRecognizer) {
 			this.namedEntityRecognizer = namedEntityRecognizer;
+		}
+
+		public DecisionModelProperties getDecisionModel() {
+			return decisionModel;
+		}
+
+		public void setDecisionModel(DecisionModelProperties decisionModel) {
+			this.decisionModel = decisionModel;
+		}
+
+	}
+
+	/**
+	 * Properties for the opt-in {@code DecisionModel} bean ({@code GliclassDecisionModel}).
+	 */
+	public static class DecisionModelProperties extends TaskProperties {
+
+		private Integer maxLength;
+
+		private Float yesNoThreshold;
+
+		public DecisionModelProperties() {
+			super("inference4j/gliclass-v4-edge");
+		}
+
+		public Integer getMaxLength() {
+			return maxLength;
+		}
+
+		public void setMaxLength(Integer maxLength) {
+			this.maxLength = maxLength;
+		}
+
+		public Float getYesNoThreshold() {
+			return yesNoThreshold;
+		}
+
+		public void setYesNoThreshold(Float yesNoThreshold) {
+			this.yesNoThreshold = yesNoThreshold;
 		}
 
 	}

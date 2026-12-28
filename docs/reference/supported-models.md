@@ -10,6 +10,7 @@ All supported models are hosted under the [`inference4j`](https://huggingface.co
 | Prompt-Injection Detection | `DebertaPromptInjectionDetector` | `inference4j/deberta-v3-base-prompt-injection-v2` | ~740 MB | `PromptInjectionDetector`, `TextClassifier` |
 | Zero-Shot Text Classification | `DebertaZeroShotClassifier.base()` | `inference4j/deberta-v3-base-zeroshot-v2.0-c` | ~740 MB | `ZeroShotTextClassifier` |
 | Zero-Shot Text Classification | `DebertaZeroShotClassifier.large()` | `inference4j/deberta-v3-large-zeroshot-v2.0-c` | ~1.7 GB | `ZeroShotTextClassifier` |
+| Decision Models | `GliclassDecisionModel.edge()` (default) | `inference4j/gliclass-v4-edge` | ~617 MiB | `DecisionModel` |
 | Named Entity Recognition | `BertNerRecognizer` | `inference4j/distilbert-NER` | ~260 MB | `NamedEntityRecognizer` |
 | Named Entity Recognition | `BertNerRecognizer` | `inference4j/bert-base-NER` | ~431 MB | `NamedEntityRecognizer` |
 | Zero-Shot NER | `GlinerEntityRecognizer.small()` | `inference4j/gliner-small-v2.1` | ~610 MB | `ZeroShotEntityRecognizer`, `NamedEntityRecognizer` |
@@ -133,6 +134,7 @@ A comprehensive view of all supported models, organized by architecture:
 | Punct-Cap-Seg English | SentencePiece Unigram | `PunctCapSegModel` | Punctuation, true-casing, sentence segmentation |
 | DeBERTa-v3 Base prompt-injection v2 | SentencePiece Unigram (`tokenizer.json`) | `DebertaPromptInjectionDetector` | Prompt-injection detection |
 | DeBERTa-v3 zero-shot v2.0-c (Base / Large) | SentencePiece Unigram (`tokenizer.json`) | `DebertaZeroShotClassifier` | Zero-shot text classification (NLI) |
+| GLiClass v4 Edge (int8) | SentencePiece Unigram (`tokenizer.json`) | `GliclassDecisionModel` | Typed decision modeling (`choice`, `yes/no`, `scale`) |
 | GLiNER small v2.1, GLiNER PII base v1.0 | SentencePiece Unigram (`tokenizer.json`) | `GlinerEntityRecognizer` | Zero-shot NER, PII detection |
 
 ### Decoder-only (autoregressive)

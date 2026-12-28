@@ -25,8 +25,14 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.stream.Stream;
 
+import io.github.inference4j.exception.InputTooLongException;
 import io.github.inference4j.exception.ModelLoadException;
 import io.github.inference4j.nlp.BgeSearchReranker;
+import io.github.inference4j.nlp.ChoiceQuestion;
+import io.github.inference4j.nlp.DecisionModel;
+import io.github.inference4j.nlp.DecisionRequest;
+import io.github.inference4j.nlp.Decisions;
+import io.github.inference4j.nlp.GliclassDecisionModel;
 import io.github.inference4j.nlp.NamedEntity;
 import io.github.inference4j.nlp.NamedEntityRecognizer;
 import io.github.inference4j.nlp.QueryDocumentPair;
@@ -34,6 +40,7 @@ import io.github.inference4j.nlp.SearchReranker;
 import io.github.inference4j.nlp.TextClassification;
 import io.github.inference4j.nlp.TextClassifier;
 import io.github.inference4j.nlp.TextEmbedder;
+import io.github.inference4j.nlp.YesNoQuestion;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
@@ -60,9 +67,18 @@ class Inference4jNlpAutoConfigurationTest {
 	@BeforeAll
 	static void seedModelCache() throws IOException {
 		Path cache = Path.of(System.getProperty("inference4j.cache.dir"));
-		for (String modelId : List.of("inference4j/bge-reranker-v2-m3", "acme/custom-bge", "acme/custom-minilm")) {
+		for (String modelId : List.of("inference4j/bge-reranker-v2-m3", "inference4j/gliclass-v4-edge",
+				"acme/custom-bge", "acme/custom-minilm", "acme/custom-decision")) {
 			deleteRecursively(cache.resolve("hub/models--" + modelId.replace("/", "--")));
 		}
+		Path decision = Files.createDirectories(cache.resolve("inference4j/gliclass-v4-edge"));
+		try (InputStream stub = Inference4jNlpAutoConfigurationTest.class.getResourceAsStream("/decision-stub.onnx")) {
+			Files.copy(stub, decision.resolve("model.onnx"), StandardCopyOption.REPLACE_EXISTING);
+		}
+		Files.writeString(decision.resolve("tokenizer.json"), DECISION_TOKENIZER, StandardCharsets.UTF_8);
+		Path customDecision = Files.createDirectories(cache.resolve("acme/custom-decision"));
+		Files.writeString(customDecision.resolve("model.onnx"), "not an onnx model", StandardCharsets.UTF_8);
+		Files.writeString(customDecision.resolve("tokenizer.json"), DECISION_TOKENIZER, StandardCharsets.UTF_8);
 		Path bge = Files.createDirectories(cache.resolve("inference4j/bge-reranker-v2-m3"));
 		try (InputStream stub = Inference4jNlpAutoConfigurationTest.class.getResourceAsStream("/reranker-stub.onnx")) {
 			Files.copy(stub, bge.resolve("model.onnx"), StandardCopyOption.REPLACE_EXISTING);
@@ -83,6 +99,7 @@ class Inference4jNlpAutoConfigurationTest {
 			assertThat(ctx).doesNotHaveBean(TextEmbedder.class);
 			assertThat(ctx).doesNotHaveBean(SearchReranker.class);
 			assertThat(ctx).doesNotHaveBean(NamedEntityRecognizer.class);
+			assertThat(ctx).doesNotHaveBean(DecisionModel.class);
 		});
 	}
 
@@ -92,12 +109,14 @@ class Inference4jNlpAutoConfigurationTest {
 				"inference4j.nlp.text-classifier.enabled=false",
 				"inference4j.nlp.text-embedder.enabled=false",
 				"inference4j.nlp.search-reranker.enabled=false",
-				"inference4j.nlp.named-entity-recognizer.enabled=false")
+				"inference4j.nlp.named-entity-recognizer.enabled=false",
+				"inference4j.nlp.decision-model.enabled=false")
 			.run(ctx -> {
 				assertThat(ctx).doesNotHaveBean(TextClassifier.class);
 				assertThat(ctx).doesNotHaveBean(TextEmbedder.class);
 				assertThat(ctx).doesNotHaveBean(SearchReranker.class);
 				assertThat(ctx).doesNotHaveBean(NamedEntityRecognizer.class);
+				assertThat(ctx).doesNotHaveBean(DecisionModel.class);
 			});
 	}
 
@@ -193,6 +212,55 @@ class Inference4jNlpAutoConfigurationTest {
 			});
 	}
 
+	@Test
+	void decisionModelIsLazyAndRunsWithDefaultModel() {
+		runner.withPropertyValues("inference4j.nlp.decision-model.enabled=true")
+			.run(ctx -> {
+				assertThat(ctx.getBeanFactory().getBeanDefinition("decisionModel").isLazyInit()).isTrue();
+				DecisionModel model = ctx.getBean(DecisionModel.class);
+				assertThat(model).isInstanceOf(GliclassDecisionModel.class);
+				assertThat(model.decide("a b", ChoiceQuestion.of("a", "b", "f")).choice()).isEqualTo("f");
+			});
+	}
+
+	@Test
+	void decisionModelForwardsMaxLengthAndYesNoThreshold() {
+		runner.withPropertyValues(
+				"inference4j.nlp.decision-model.enabled=true",
+				"inference4j.nlp.decision-model.max-length=10",
+				"inference4j.nlp.decision-model.yes-no-threshold=0.95")
+			.run(ctx -> {
+				DecisionModel model = ctx.getBean(DecisionModel.class);
+				// softmax(1.3, 0.8) ~= 0.622 < 0.95
+				assertThat(model.decide("c", YesNoQuestion.of("b", "f", "a")).value()).isFalse();
+				assertThatThrownBy(() -> model.decide("a", ChoiceQuestion.of("a b c d e", "b", "f")))
+					.isInstanceOf(InputTooLongException.class);
+			});
+	}
+
+	@Test
+	void decisionModelLoadsConfiguredModelIdAndThreshold() {
+		runner.withPropertyValues(
+				"inference4j.nlp.decision-model.enabled=true",
+				"inference4j.nlp.decision-model.model-id=acme/custom-decision",
+				"inference4j.nlp.decision-model.max-length=1024",
+				"inference4j.nlp.decision-model.yes-no-threshold=0.7")
+			.run(ctx -> assertThatThrownBy(() -> ctx.getBean(DecisionModel.class))
+				.hasStackTraceContaining(ModelLoadException.class.getName() + ": Failed to load model from")
+				.hasStackTraceContaining("models--acme--custom-decision")
+				.hasStackTraceContaining("GliclassDecisionModel$Builder"));
+	}
+
+	@Test
+	void userBeanOverridesAutoConfiguredDecisionModel() {
+		runner.withPropertyValues("inference4j.nlp.decision-model.enabled=true")
+			.withUserConfiguration(CustomDecisionModelConfig.class)
+			.run(ctx -> {
+				assertThat(ctx).hasSingleBean(DecisionModel.class);
+				assertThat(ctx).getBean(DecisionModel.class).isSameAs(CustomDecisionModelConfig.INSTANCE);
+			});
+	}
+
 	private static void deleteRecursively(Path dir) throws IOException {
 		if (!Files.exists(dir)) {
 			return;
@@ -233,6 +301,56 @@ class Inference4jNlpAutoConfigurationTest {
 			}
 			""".formatted(SPECIAL_TOKEN.formatted(0, "<s>"), SPECIAL_TOKEN.formatted(1, "<pad>"),
 			SPECIAL_TOKEN.formatted(2, "</s>"), SPECIAL_TOKEN.formatted(3, "<unk>"));
+
+	private static final String DECISION_TOKENIZER = """
+			{
+			  "version": "1.0",
+			  "added_tokens": [%s, %s, %s, %s, %s, %s, %s, %s],
+			  "normalizer": {"type": "NFC"},
+			  "pre_tokenizer": {"type": "Metaspace", "replacement": "\u2581", "prepend_scheme": "always", "split": true},
+			  "post_processor": {
+			    "type": "TemplateProcessing",
+			    "single": [{"SpecialToken": {"id": "[CLS]", "type_id": 0}}, {"Sequence": {"id": "A", "type_id": 0}},
+			               {"SpecialToken": {"id": "[SEP]", "type_id": 0}}],
+			    "pair": [{"SpecialToken": {"id": "[CLS]", "type_id": 0}}, {"Sequence": {"id": "A", "type_id": 0}},
+			             {"SpecialToken": {"id": "[SEP]", "type_id": 0}}, {"Sequence": {"id": "B", "type_id": 1}},
+			             {"SpecialToken": {"id": "[SEP]", "type_id": 1}}],
+			    "special_tokens": {
+			      "[CLS]": {"id": "[CLS]", "ids": [1], "tokens": ["[CLS]"]},
+			      "[SEP]": {"id": "[SEP]", "ids": [2], "tokens": ["[SEP]"]}
+			    }
+			  },
+			  "model": {"type": "Unigram", "unk_id": 3, "byte_fallback": false, "vocab": [
+			    ["[PAD]", 0.0], ["[CLS]", 0.0], ["[SEP]", 0.0], ["[UNK]", 0.0], ["[MASK]", 0.0],
+			    ["<unused_5>", -100.0], ["<unused_6>", -100.0], ["<unused_7>", -100.0],
+			    ["\u2581a", -1.0], ["\u2581b", -1.0], ["\u2581c", -1.0], ["\u2581d", -1.0],
+			    ["\u2581e", -1.0], ["\u2581f", -1.0]]}
+			}
+			""".formatted(SPECIAL_TOKEN.formatted(0, "[PAD]"), SPECIAL_TOKEN.formatted(1, "[CLS]"),
+			SPECIAL_TOKEN.formatted(2, "[SEP]"), SPECIAL_TOKEN.formatted(3, "[UNK]"),
+			SPECIAL_TOKEN.formatted(4, "[MASK]"), SPECIAL_TOKEN.formatted(5, "<<LABEL>>"),
+			SPECIAL_TOKEN.formatted(6, "<<SEP>>"), SPECIAL_TOKEN.formatted(7, "<<EXAMPLE>>"));
+
+	@Configuration(proxyBeanMethods = false)
+	static class CustomDecisionModelConfig {
+
+		static final DecisionModel INSTANCE = new DecisionModel() {
+			@Override
+			public Decisions decide(DecisionRequest request) {
+				throw new UnsupportedOperationException();
+			}
+
+			@Override
+			public void close() {
+			}
+		};
+
+		@Bean
+		DecisionModel decisionModel() {
+			return INSTANCE;
+		}
+
+	}
 
 	@Configuration(proxyBeanMethods = false)
 	static class CustomNamedEntityRecognizerConfig {

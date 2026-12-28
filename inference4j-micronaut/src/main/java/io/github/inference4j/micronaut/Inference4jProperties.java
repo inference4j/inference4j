@@ -217,6 +217,7 @@ public class Inference4jProperties {
         private final NamedEntityRecognizerProperties namedEntityRecognizer;
         private final PromptInjectionDetectorProperties promptInjectionDetector;
         private final ZeroShotEntityRecognizerProperties zeroShotEntityRecognizer;
+        private final DecisionModelProperties decisionModel;
 
         public NlpProperties(
                 TextClassifierProperties textClassifier,
@@ -224,13 +225,15 @@ public class Inference4jProperties {
                 SearchRerankerProperties searchReranker,
                 NamedEntityRecognizerProperties namedEntityRecognizer,
                 PromptInjectionDetectorProperties promptInjectionDetector,
-                ZeroShotEntityRecognizerProperties zeroShotEntityRecognizer) {
+                ZeroShotEntityRecognizerProperties zeroShotEntityRecognizer,
+                DecisionModelProperties decisionModel) {
             this.textClassifier = textClassifier;
             this.textEmbedder = textEmbedder;
             this.searchReranker = searchReranker;
             this.namedEntityRecognizer = namedEntityRecognizer;
             this.promptInjectionDetector = promptInjectionDetector;
             this.zeroShotEntityRecognizer = zeroShotEntityRecognizer;
+            this.decisionModel = decisionModel;
         }
 
         public TextClassifierProperties getTextClassifier() {
@@ -255,6 +258,42 @@ public class Inference4jProperties {
 
         public ZeroShotEntityRecognizerProperties getZeroShotEntityRecognizer() {
             return zeroShotEntityRecognizer;
+        }
+
+        public DecisionModelProperties getDecisionModel() {
+            return decisionModel;
+        }
+    }
+
+    @ConfigurationProperties("nlp.decision-model")
+    public static class DecisionModelProperties extends TaskProperties {
+
+        @Nullable
+        private Integer maxLength;
+
+        @Nullable
+        private Float yesNoThreshold;
+
+        public DecisionModelProperties() {
+            super("inference4j/gliclass-v4-edge");
+        }
+
+        @Nullable
+        public Integer getMaxLength() {
+            return maxLength;
+        }
+
+        public void setMaxLength(@Nullable Integer maxLength) {
+            this.maxLength = maxLength;
+        }
+
+        @Nullable
+        public Float getYesNoThreshold() {
+            return yesNoThreshold;
+        }
+
+        public void setYesNoThreshold(@Nullable Float yesNoThreshold) {
+            this.yesNoThreshold = yesNoThreshold;
         }
     }
 

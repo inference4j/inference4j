@@ -15,10 +15,13 @@
  */
 package io.github.inference4j.autoconfigure;
 
+import io.github.inference4j.autoconfigure.Inference4jProperties.DecisionModelProperties;
 import io.github.inference4j.autoconfigure.Inference4jProperties.SearchRerankerProperties;
 import io.github.inference4j.nlp.BertNerRecognizer;
 import io.github.inference4j.nlp.BgeSearchReranker;
+import io.github.inference4j.nlp.DecisionModel;
 import io.github.inference4j.nlp.DistilBertTextClassifier;
+import io.github.inference4j.nlp.GliclassDecisionModel;
 import io.github.inference4j.nlp.MiniLMSearchReranker;
 import io.github.inference4j.nlp.NamedEntityRecognizer;
 import io.github.inference4j.nlp.SearchReranker;
@@ -83,6 +86,25 @@ public class Inference4jNlpAutoConfiguration {
 		return BertNerRecognizer.builder()
 			.modelId(properties.getNlp().getNamedEntityRecognizer().getModelId())
 			.build();
+	}
+
+	@Bean
+	@Lazy
+	@ConditionalOnMissingBean(DecisionModel.class)
+	@ConditionalOnProperty(prefix = "inference4j.nlp.decision-model", name = "enabled", havingValue = "true")
+	public DecisionModel decisionModel(Inference4jProperties properties) {
+		DecisionModelProperties decision = properties.getNlp().getDecisionModel();
+		GliclassDecisionModel.Builder builder = GliclassDecisionModel.builder();
+		if (decision.getModelId() != null && !decision.getModelId().isBlank()) {
+			builder.modelId(decision.getModelId());
+		}
+		if (decision.getMaxLength() != null) {
+			builder.maxLength(decision.getMaxLength());
+		}
+		if (decision.getYesNoThreshold() != null) {
+			builder.yesNoThreshold(decision.getYesNoThreshold());
+		}
+		return builder.build();
 	}
 
 }

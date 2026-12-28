@@ -18,7 +18,7 @@
 | `io.github.inference4j.preprocessing.audio` | `AudioTransformPipeline`, `AudioTransform`, `AudioData`, `AudioLoader`, `AudioWriter`, `AudioProcessor` |
 | `io.github.inference4j.vision` | `ResNetClassifier`, `EfficientNetClassifier`, `YoloV8Detector`, `Yolo26Detector`, `DetrDetector`, `YoloXDetector`, `PicoDetDetector`, `DetectionOps`, `PoseDetector`, `RtmoPoseDetector`, `Pose`, `Keypoint`, `Joint`, `CocoJoint`, `CraftTextDetector`, `PaddleTextDetector`, `PaddleTextRecognizer`, `TrOcrRecognizer`, `TextRecognizer`, `OcrPipeline`, `DbPostProcessor`, `QuadCrop`, `TextLine`, `RecognizedText`, `Point`, `DepthAnythingEstimator`, `Sam2Segmenter`, `Prompt`, `ImageFeatures`, `ImageEmbedder`, `ImageAnnotator`, `TensorImages`, `Colormap` |
 | `io.github.inference4j.audio` | `MoonshineRecognizer`, `TranscriptionStream`, `TranscriptListener`, `TranscriptLine`, `Wav2Vec2Recognizer`, `PunctuatedSpeechRecognizer`, `SegmentedSpeechRecognizer`, `SileroVadDetector`, `SpeechSynthesizer`, `KittenSynthesizer`, `KokoroSynthesizer`, `SpeechOptions`, `SpeechChunk`, `Voice` |
-| `io.github.inference4j.nlp` | `DistilBertTextClassifier`, `DebertaZeroShotClassifier`, `ZeroShotTextClassifier`, `DebertaPromptInjectionDetector`, `PromptInjectionDetector`, `InjectionCheck`, `SentenceTransformerEmbedder`, `MiniLMSearchReranker`, `BgeSearchReranker`, `BertNerRecognizer`, `GlinerEntityRecognizer`, `OnnxTextGenerator`, `FlanT5TextGenerator`, `BartSummarizer`, `MarianTranslator`, `CoeditGrammarCorrector`, `ChunkedTranslator`, `ChunkedGrammarCorrector`, `MapReduceSummarizer`, `ChunkedSummarizer`, `T5SqlGenerator`, `PunctCapSegModel`, `NamedEntityRecognizer`, `ZeroShotEntityRecognizer`, `NamedEntity`, `TextGenerator`, `Summarizer`, `Translator`, `GrammarCorrector`, `SqlGenerator`, `Language`, `PoolingStrategy`, `QueryDocumentPair` |
+| `io.github.inference4j.nlp` | `DistilBertTextClassifier`, `DebertaZeroShotClassifier`, `ZeroShotTextClassifier`, `DecisionModel`, `GliclassDecisionModel`, `DecisionRequest`, `Decisions`, `DecisionQuestion`, `ChoiceQuestion`, `YesNoQuestion`, `ScaleQuestion`, `DecisionAnswer`, `ChoiceAnswer`, `YesNoAnswer`, `ScaleAnswer`, `DebertaPromptInjectionDetector`, `PromptInjectionDetector`, `InjectionCheck`, `SentenceTransformerEmbedder`, `MiniLMSearchReranker`, `BgeSearchReranker`, `BertNerRecognizer`, `GlinerEntityRecognizer`, `OnnxTextGenerator`, `FlanT5TextGenerator`, `BartSummarizer`, `MarianTranslator`, `CoeditGrammarCorrector`, `ChunkedTranslator`, `ChunkedGrammarCorrector`, `MapReduceSummarizer`, `ChunkedSummarizer`, `T5SqlGenerator`, `PunctCapSegModel`, `NamedEntityRecognizer`, `ZeroShotEntityRecognizer`, `NamedEntity`, `TextGenerator`, `Summarizer`, `Translator`, `GrammarCorrector`, `SqlGenerator`, `Language`, `PoolingStrategy`, `QueryDocumentPair` |
 | `io.github.inference4j.multimodal` | `ClipClassifier`, `ClipImageEncoder`, `ClipTextEncoder` |
 | `io.github.inference4j.phonemizer` | `Phonemizer`, `EnglishPhonemizer`, `PosTagger`, `HeuristicPosTagger`, `PhonemizedText`, `PhonemizedToken`, `PhonemeSource` |
 | `io.github.inference4j.generation` | `GenerativeTask`, `GenerationEngine`, `GenerationResult`, `GenerativeSession`, `EncoderDecoderSession`, `ChatTemplate`, `ChatMessage`, `GenerativeModel`, `TokenStreamer` |
@@ -76,6 +76,8 @@ InferenceTask<I, O>                     // run(I) → O, extends AutoCloseable
 ├── ZeroShotClassifier<I, C>            // classify(I, List<String>) → List<C>, run(ZeroShotInput<I>) → List<C>
 │   └── ZeroShotTextClassifier          // classify(String, List<String>) → List<TextClassification>
 │                                       //   DebertaZeroShotClassifier (NLI); ClipClassifier is the image counterpart
+├── DecisionModel                       // decide(DecisionRequest) → Decisions
+│                                       //   GliclassDecisionModel (Apache-2.0, dynamic int8, 2,048 tokens)
 ├── Detector<I, D>                      // detect(I) → List<D>
 │   ├── ObjectDetector                  // detect(BufferedImage/Path[, confidence[, iou]]) → List<Detection>
 │   │                                   //   YoloV8Detector, Yolo26Detector (AGPL-3.0); DetrDetector, YoloXDetector, PicoDetDetector (Apache-2.0)
@@ -134,7 +136,7 @@ Most task wrappers extend `AbstractInferenceTask<I, O>`, which enforces a `final
 `InferenceContext<I>` carries data across stages — the original input, preprocessed tensors, and output tensors.
 
 Exceptions: `SileroVadDetector` (stateful hidden state), `MoonshineRecognizer` (six graphs),
-`MiniLMSearchReranker`, `BgeSearchReranker`, `ClipClassifier`, and `ClipTextEncoder` do not extend `AbstractInferenceTask`.
+`MiniLMSearchReranker`, `BgeSearchReranker`, `GliclassDecisionModel`, `ClipClassifier`, and `ClipTextEncoder` do not extend `AbstractInferenceTask`.
 `KittenSynthesizer` and `KokoroSynthesizer` run the model once per chunk of text: each chunk is one `AbstractInferenceTask` pass, and the
 synthesizer loops over the chunks.
 

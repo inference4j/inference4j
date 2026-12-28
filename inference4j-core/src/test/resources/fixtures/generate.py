@@ -518,6 +518,36 @@ def trocr_decoder_with_past():
                   helper.make_tensor_value_info("present.0.decoder.value", FLOAT, ["batch", 1, "sequence", 1])])
 
 
+def decision_gliclass():
+    """logits[0, k] = 0.1 * input_ids[0, p_k + 1] + 0.001 * sum(attention_mask[0, :]),
+    where p_k are the positions of marker token 5 (<<LABEL>>). Batch=1."""
+    nodes = [
+        const("marker", 5, np.int64),
+        const("zero", 0, np.int64),
+        const("one", 1, np.int64),
+        const("axis0", [0], np.int64),
+        const("axis1", [1], np.int64),
+        const("tok_scale", 0.1),
+        const("len_scale", 0.001),
+        helper.make_node("Equal", ["input_ids", "marker"], ["is_marker"]),
+        helper.make_node("NonZero", ["is_marker"], ["nz"]),
+        helper.make_node("Gather", ["nz", "one"], ["pos"], axis=0),
+        helper.make_node("Add", ["pos", "one"], ["next_pos"]),
+        helper.make_node("Gather", ["input_ids", "zero"], ["row0"], axis=0),
+        helper.make_node("Gather", ["row0", "next_pos"], ["tok_vals"], axis=0),
+        helper.make_node("Cast", ["tok_vals"], ["tok_f"], to=FLOAT),
+        helper.make_node("Mul", ["tok_f", "tok_scale"], ["scaled"]),
+        helper.make_node("Cast", ["attention_mask"], ["mask_f"], to=FLOAT),
+        helper.make_node("ReduceSum", ["mask_f", "axis1"], ["mask_sum"], keepdims=0),
+        helper.make_node("Gather", ["mask_sum", "zero"], ["len_val"], axis=0),
+        helper.make_node("Mul", ["len_val", "len_scale"], ["len_term"]),
+        helper.make_node("Add", ["scaled", "len_term"], ["row_logits"]),
+        helper.make_node("Unsqueeze", ["row_logits", "axis0"], ["logits"]),
+    ]
+    return model("decision_gliclass", nodes, tokens("input_ids", "attention_mask"),
+                 [helper.make_tensor_value_info("logits", FLOAT, ["batch", "num_labels"])])
+
+
 FIXTURES = {
     "tokens-echo": lambda: tokens_echo(False),
     "tokens-echo-types": lambda: tokens_echo(True),
@@ -542,6 +572,7 @@ FIXTURES = {
     "trocr-encoder": trocr_encoder,
     "trocr-decoder": trocr_decoder,
     "trocr-decoder-with-past": trocr_decoder_with_past,
+    "decision-gliclass": decision_gliclass,
 }
 
 
