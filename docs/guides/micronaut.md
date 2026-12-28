@@ -2,7 +2,7 @@
 
 `inference4j-micronaut` brings inference4j's local ONNX models to Micronaut 4 with opt-in lazy singleton beans,
 optional startup warmup, automatic native resource cleanup, Micrometer metrics, health checks, cache management
-endpoints, optional LangChain4j adapters, and bundled GraalVM Native Image configuration.
+endpoints, and bundled GraalVM Native Image configuration.
 
 ## Requirements
 
@@ -42,7 +42,6 @@ All integrations beyond `inference4j-core` and `inference4j-runtime` are optiona
 when your application declares them:
 
 - `inference4j-genai` — LLM, vision-language, and Whisper tasks
-- `inference4j-langchain4j` + `dev.langchain4j:langchain4j-core` (`>= 1.21.0`) — LangChain4j adapters
 - `io.micrometer:micrometer-core` — `MicrometerRouterMetrics`
 - `io.micronaut:micronaut-management` — `HealthIndicator` and `@Endpoint(id = "models")`
 - `io.micronaut:micronaut-http-server` + `io.micronaut.serde:micronaut-serde-jackson` (or another Micronaut Serde implementation) — `/inference4j` dashboard
@@ -145,25 +144,6 @@ public class SentimentController {
 | `inference4j.dashboard.enabled` | `false` | Serves the standalone web UI and JSON API from `inference4j-core` |
 | `inference4j.dashboard.path` | `/inference4j` | Base path for the dashboard (JSON API under `<path>/api`) |
 | `inference4j.dashboard.read-only` | `true` | Rejects mutating dashboard API requests with HTTP `403` |
-
-## LangChain4j adapters
-
-Add `io.github.inference4j:inference4j-langchain4j` and `dev.langchain4j:langchain4j-core` (`>= 1.21.0`) to enable
-optional adapters under `inference4j.langchain4j.*`:
-
-- `embedding-model` (`EmbeddingModel`, falls back to `inference4j.nlp.text-embedder.model-id`)
-- `scoring-model` (`Inference4jScoringModel`, wraps `SearchReranker`)
-- `prompt-injection-guardrail` (`Inference4jPromptInjectionGuardrail`, wraps `PromptInjectionDetector`)
-- `pii-redactor` (`Inference4jPiiRedactor` + `TextSegmentTransformer`, `source: zero-shot` or `named-entity-recognizer`)
-- `audio-document-parser` (`@Named("inference4j-audio")`, wraps `SpeechRecognizer`)
-- `ocr-document-parser` (`@Named("inference4j-ocr")`, isolated factory owning `OcrPipeline`)
-- `chat-model` (`ChatModel` + `StreamingChatModel`, isolated factory wrapping `TextGenerator`)
-
-!!! warning "Micronaut 4 `micronaut-langchain4j` version gap"
-    The Micronaut `4.10.x` BOM manages `micronaut-langchain4j:1.3.x`, which pins `dev.langchain4j:1.5.0`.
-    `inference4j-langchain4j` requires **`langchain4j-core >= 1.21.0`** (and `onnxruntime >= 1.32.0`).
-    `inference4j-micronaut` verifies both at runtime and fails fast with an actionable message; declare
-    `dev.langchain4j:langchain4j-core:1.23.0` (or newer) directly in your build on Micronaut 4.
 
 ## GraalVM Native Image
 

@@ -289,7 +289,7 @@ and plain HuggingFace exports.
 ### Frameworks & Native Image
 
 - [x] **Micronaut 4 integration** — `inference4j-micronaut`: lazy task beans, warmup, Micrometer, zero-instantiation
-      `HealthIndicator`, `@Endpoint(id = "models")`, dashboard, optional LangChain4j adapters, and bundled GraalVM
+      `HealthIndicator`, `@Endpoint(id = "models")`, dashboard, and bundled GraalVM
       Native Image feature ([#278](https://github.com/inference4j/inference4j/issues/278))
 
 ## Unscheduled
