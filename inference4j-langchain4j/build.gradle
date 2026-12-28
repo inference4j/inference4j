@@ -1,7 +1,7 @@
 description = 'LangChain4j adapters for inference4j: document parsers, transformers, scoring and embedding models'
 
 ext {
-    langchain4jVersion = '1.23.0'
+    langchain4jVersion = '1.25.1'
 }
 
 dependencies {

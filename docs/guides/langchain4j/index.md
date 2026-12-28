@@ -14,13 +14,14 @@ or Python.
 | Transcribe recordings into documents with timestamps | `Inference4jAudioDocumentParser` | `DocumentParser` | [Audio document parser](audio-parser.md) |
 | Embed text, with query and document prefixes applied from the input type | `Inference4jEmbeddingModel` | `EmbeddingModel` | [Embedding model](embeddings.md) |
 | Rerank retrieved content with a cross-encoder | `Inference4jScoringModel` | `ScoringModel` | [Reranking](reranking.md) |
+| Answer typed choice, yes/no, and scale questions in-process | `Inference4jDecisionModel` | `DecisionModel` | [Decision model](decision-model.md) |
 | Run the LLM in-process: Phi-4-mini, Phi-3-mini, DeepSeek-R1, Qwen3, SmolLM3 | `Inference4jChatModel`, `Inference4jStreamingChatModel` | `ChatModel`, `StreamingChatModel` | [Chat model](chat-model.md) |
 
 [RAG pipelines](rag-pipeline.md) shows how the adapters fit together, with examples for recordings and scanned documents.
 
 ## Comparison with LangChain4j's built-in options
 
-| Capability | LangChain4j 1.23 | inference4j adapter |
+| Capability | LangChain4j 1.25 | inference4j adapter |
 |---|---|---|
 | PII detection and redaction | Not provided | GLiNER PII model as a `DocumentTransformer` / `TextSegmentTransformer` |
 | Prompt-injection detection | `PatternBasedPromptInjectionGuardrail` (regular expressions), `DecisionModelInputGuardrail` (one LLM call per message) | DeBERTa-v3 classifier, about 10 ms per message on a laptop CPU |
@@ -71,7 +72,7 @@ Add the adapter module next to the LangChain4j dependencies. It includes `infere
 | | |
 |---|---|
 | **inference4j** | 0.14.0 or later |
-| **LangChain4j** | 1.23.0 (tested) |
+| **LangChain4j** | 1.25.1 (tested) |
 | **Java** | 17 or later |
 
 - LangChain4j is a `compileOnly` dependency of the module. The application supplies its own LangChain4j version.
@@ -91,8 +92,8 @@ Add the adapter module next to the LangChain4j dependencies. It includes `infere
     [Micronaut guide](../micronaut.md#langchain4j-adapters).
 
 !!! note "Experimental LangChain4j APIs"
-    LangChain4j marks guardrails and the embedding request API (`EmbeddingInputType`) as experimental. They may
-    change in a later LangChain4j release.
+    LangChain4j marks guardrails, `DecisionModel`, and the embedding request API (`EmbeddingInputType`) as
+    experimental. They may change in a later LangChain4j release.
 
 !!! warning "ONNX Runtime version"
     inference4j requires ONNX Runtime 1.32.0. LangChain4j's in-process modules (`langchain4j-embeddings-*`,
