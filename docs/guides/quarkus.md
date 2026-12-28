@@ -5,12 +5,12 @@ automatic native resource cleanup, observability integrations, and GraalVM/Mandr
 
 !!! warning "Incubating — not yet on Maven Central"
 
-    `quarkus-inference4j` is currently incubating at
-    [inference4j/quarkus-inference4j](https://github.com/inference4j/quarkus-inference4j) while awaiting the
-    **inference4j 0.16.0** release and acceptance into **Quarkiverse** (where it will publish under
-    `io.quarkiverse.inference4j`).
+    `quarkus-inference4j` is hosted in **Quarkiverse** at
+    [quarkiverse/quarkus-inference4j](https://github.com/quarkiverse/quarkus-inference4j) (publishing under
+    `io.quarkiverse.inference4j`) while awaiting the **inference4j 0.16.0** release on Maven Central for its first
+    release.
 
-    Until 0.16.0 and Quarkiverse onboarding land:
+    Until 0.16.0 and the first Quarkiverse release land:
 
     - For standalone `inference4j` usage before 0.16.0, use [JitPack](../getting-started/installation.md#pre-release-snapshots-jitpack)
       (`com.github.inference4j.inference4j:inference4j-*:main-SNAPSHOT`).
@@ -19,14 +19,13 @@ automatic native resource cleanup, observability integrations, and GraalVM/Mandr
 
     ```bash
     git clone https://github.com/inference4j/inference4j.git
-    git clone https://github.com/inference4j/quarkus-inference4j.git
+    git clone https://github.com/quarkiverse/quarkus-inference4j.git
 
     ./inference4j/gradlew -p inference4j publishToMavenLocal -Pversion=0.15.1-SNAPSHOT
     mvn -f quarkus-inference4j/pom.xml install -DskipTests
     ```
 
-    The `io.quarkiverse.inference4j` coordinates below are the target Quarkiverse coordinates (and work today against
-    a locally installed build).
+    The `io.quarkiverse.inference4j` coordinates below work today against a locally installed build.
 
 ## Requirements
 
@@ -125,7 +124,6 @@ The complete Antora documentation — including generated configuration referenc
 `quarkus-langchain4j` provider selection, `@InputGuardrails` wiring, and Docker Mandrel native build commands — lives
 in the extension repository:
 
-- [quarkus-inference4j Antora docs (source)](https://github.com/inference4j/quarkus-inference4j/tree/main/docs)
+- [quarkus-inference4j Antora docs (source)](https://github.com/quarkiverse/quarkus-inference4j/tree/main/docs)
 
-Once accepted into Quarkiverse, the rendered site will be published at
-`https://docs.quarkiverse.io/quarkus-inference4j/dev/`.
+The rendered Quarkiverse site publishes at `https://docs.quarkiverse.io/quarkus-inference4j/dev/`.

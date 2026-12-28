@@ -106,9 +106,9 @@ See the [Spring Boot guide](../guides/spring-boot.md) for configuration details.
 
 ## Quarkus
 
-A Quarkus extension (`quarkus-inference4j`) is currently incubating at
-[inference4j/quarkus-inference4j](https://github.com/inference4j/quarkus-inference4j) while awaiting **inference4j
-0.16.0** and acceptance into Quarkiverse. Until then, standalone pre-release `inference4j` snapshots are available via
+A Quarkus extension (`quarkus-inference4j`) is hosted in Quarkiverse at
+[quarkiverse/quarkus-inference4j](https://github.com/quarkiverse/quarkus-inference4j) while awaiting the **inference4j
+0.16.0** release on Maven Central for its first release. Until then, standalone pre-release `inference4j` snapshots are available via
 [JitPack](#pre-release-snapshots-jitpack); to try `quarkus-inference4j` today, publish `inference4j` and install
 `quarkus-inference4j` locally — see the [Quarkus guide](../guides/quarkus.md).
 
