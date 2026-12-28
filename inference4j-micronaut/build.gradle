@@ -9,8 +9,6 @@ dependencies {
     api project(':inference4j-runtime')
     // Optional: activate only when the corresponding module is on the classpath
     compileOnly project(':inference4j-genai')
-    compileOnly project(':inference4j-langchain4j')
-    compileOnly 'dev.langchain4j:langchain4j-core:1.23.0'
     compileOnly 'io.micrometer:micrometer-core:1.14.4'
 
     compileOnly platform("io.micronaut.platform:micronaut-platform:${micronautVersion}")
@@ -29,8 +27,6 @@ dependencies {
     annotationProcessor 'io.micronaut.serde:micronaut-serde-processor'
 
     testImplementation project(':inference4j-genai')
-    testImplementation project(':inference4j-langchain4j')
-    testImplementation 'dev.langchain4j:langchain4j-core:1.23.0'
     testImplementation 'io.micrometer:micrometer-core:1.14.4'
     testImplementation platform("io.micronaut.platform:micronaut-platform:${micronautVersion}")
     testImplementation 'io.micronaut:micronaut-context'

@@ -132,8 +132,7 @@ For Micronaut 4.10+ applications (Java 17+), add `inference4j-micronaut`:
     </dependency>
     ```
 
-See the [Micronaut guide](../guides/micronaut.md) for configuration, observability, optional LangChain4j adapters,
-and GraalVM Native Image details.
+See the [Micronaut guide](../guides/micronaut.md) for configuration, observability, and GraalVM Native Image details.
 
 ## LangChain4j
 
