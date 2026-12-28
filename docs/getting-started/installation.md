@@ -112,6 +112,29 @@ A Quarkus extension (`quarkus-inference4j`) is currently incubating at
 [JitPack](#pre-release-snapshots-jitpack); to try `quarkus-inference4j` today, publish `inference4j` and install
 `quarkus-inference4j` locally — see the [Quarkus guide](../guides/quarkus.md).
 
+## Micronaut
+
+For Micronaut 4.10+ applications (Java 17+), add `inference4j-micronaut`:
+
+=== "Gradle"
+
+    ```groovy
+    implementation 'io.github.inference4j:inference4j-micronaut:${inference4jVersion}'
+    ```
+
+=== "Maven"
+
+    ```xml
+    <dependency>
+        <groupId>io.github.inference4j</groupId>
+        <artifactId>inference4j-micronaut</artifactId>
+        <version>${inference4jVersion}</version>
+    </dependency>
+    ```
+
+See the [Micronaut guide](../guides/micronaut.md) for configuration, observability, optional LangChain4j adapters,
+and GraalVM Native Image details.
+
 ## LangChain4j
 
 To use inference4j models through LangChain4j's interfaces (`EmbeddingModel`, `ScoringModel`, `DocumentParser`,
@@ -174,7 +197,8 @@ To try features merged to `main` before they reach Maven Central, build them thr
     ```
 
 The other modules work the same way (`inference4j-genai`, `inference4j-runtime`,
-`inference4j-spring-boot-starter`); their dependencies on each other resolve from JitPack too.
+`inference4j-spring-boot-starter`, `inference4j-micronaut`, `inference4j-langchain4j`); their dependencies on each
+other resolve from JitPack too.
 
 !!! note "Snapshots"
 

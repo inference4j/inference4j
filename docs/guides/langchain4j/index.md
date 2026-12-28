@@ -85,6 +85,11 @@ Add the adapter module next to the LangChain4j dependencies. It includes `infere
     for `@InputGuardrails`, `EmbeddingModel`, `ScoringModel`, `Inference4jPiiRedactor`, and the document parsers, plus
     a build-time ONNX Runtime `>= 1.32.0` guard. See the [Quarkus guide](../quarkus.md).
 
+!!! tip "Micronaut"
+    Using Micronaut 4? `inference4j-micronaut` provides optional factory beans for all 7 LangChain4j adapters with
+    runtime checks for `langchain4j-core >= 1.21.0` and `onnxruntime >= 1.32.0`. See the
+    [Micronaut guide](../micronaut.md#langchain4j-adapters).
+
 !!! note "Experimental LangChain4j APIs"
     LangChain4j marks guardrails and the embedding request API (`EmbeddingInputType`) as experimental. They may
     change in a later LangChain4j release.
