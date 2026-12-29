@@ -29,6 +29,7 @@ import io.github.inference4j.Tensor;
 import io.github.inference4j.exception.ModelLoadException;
 import io.github.inference4j.model.ModelFiles;
 
+import java.nio.FloatBuffer;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
@@ -215,8 +216,7 @@ final class MoonshineModel implements AutoCloseable {
 
         private void runFrontend(float[] samples, int offset, int length) {
             Map<String, Tensor> inputs = Map.of(
-                    "audio_chunk", Tensor.fromFloats(Arrays.copyOfRange(samples, offset, offset + length),
-                            new long[]{1, length}),
+                    "audio_chunk", Tensor.fromFloats(samples, offset, length, new long[]{1, length}),
                     "sample_buffer", Tensor.fromFloats(sampleBuffer, new long[]{1, 79}),
                     "sample_len", Tensor.fromLongs(new long[]{sampleLength}, new long[]{1}),
                     "conv1_buffer", Tensor.fromFloats(conv1Buffer, new long[]{1, config.frontendDim(), 4}),
@@ -254,12 +254,12 @@ final class MoonshineModel implements AutoCloseable {
             int windowFrames = featureFrames - windowStart;
             int dim = config.encoderDim();
             Tensor window = Tensor.fromFloats(
-                    Arrays.copyOfRange(features, windowStart * dim, featureFrames * dim),
+                    features, windowStart * dim, windowFrames * dim,
                     new long[]{1, windowFrames, dim});
             float[] encoded = encoder.run(Map.of("features", window)).get("encoded").toFloats();
             int start = encodedFrames - windowStart;
             Tensor fresh = Tensor.fromFloats(
-                    Arrays.copyOfRange(encoded, start * dim, (start + newFrames) * dim),
+                    encoded, start * dim, newFrames * dim,
                     new long[]{1, newFrames, dim});
             Tensor positions = Tensor.fromLongs(new long[]{encodedFrames}, new long[]{1});
             float[] newMemory = adapter.run(Map.of("encoded", fresh, "pos_offset", positions))
@@ -289,7 +289,7 @@ final class MoonshineModel implements AutoCloseable {
             List<Integer> tokens = new ArrayList<>();
             int next;
             if (draft.length > 0) {
-                float[] logits = runDecoder(prepend(config.bosId(), draft));
+                FloatBuffer logits = runDecoder(prepend(config.bosId(), draft));
                 int accepted = 0;
                 while (accepted < draft.length && argmax(logits, accepted) == draft[accepted]) {
                     accepted++;
@@ -301,7 +301,7 @@ final class MoonshineModel implements AutoCloseable {
                     next = argmax(logits, accepted);
                 } else {
                     resetSelfCache();
-                    float[] replay = runDecoder(prepend(config.bosId(), Arrays.copyOf(draft, accepted)));
+                    FloatBuffer replay = runDecoder(prepend(config.bosId(), Arrays.copyOf(draft, accepted)));
                     next = argmax(replay, accepted);
                 }
             } else {
@@ -315,9 +315,9 @@ final class MoonshineModel implements AutoCloseable {
         }
 
         /** Runs the decoder on some tokens, extending the self-attention cache; returns their logits. */
-        private float[] runDecoder(int[] tokens) {
+        private FloatBuffer runDecoder(int[] tokens) {
             if (crossCache == null) {
-                Tensor mem = Tensor.fromFloats(Arrays.copyOf(memory, memoryFrames * config.decoderDim()),
+                Tensor mem = Tensor.fromFloats(memory, 0, memoryFrames * config.decoderDim(),
                         new long[]{1, memoryFrames, config.decoderDim()});
                 crossCache = crossKv.runNative(Map.of("memory", mem), null, NativeTensors.empty())
                         .rename(name -> "out_" + name);
@@ -328,7 +328,7 @@ final class MoonshineModel implements AutoCloseable {
                     ? decoder.runNative(withEmptySelfCache(inputs), DECODER_OUTPUTS, crossCache)
                     : decoder.runNative(inputs, DECODER_OUTPUTS, crossCache, selfCache);
             selfCache.close();
-            float[] logits = out.copy("logits").toFloats();
+            FloatBuffer logits = out.copy("logits").asFloatBuffer();
             // The next step reads out_k_self/out_v_self as k_self/v_self
             selfCache = out.select(Set.of("out_k_self", "out_v_self")).rename(name -> name.substring(4));
             return logits;
@@ -342,13 +342,16 @@ final class MoonshineModel implements AutoCloseable {
                     "v_self", Tensor.fromFloats(new float[0], shape));
         }
 
-        private int argmax(float[] logits, int position) {
+        private int argmax(FloatBuffer logits, int position) {
             int vocab = config.vocabSize();
             int base = position * vocab;
             int best = 0;
+            float bestVal = logits.get(base);
             for (int i = 1; i < vocab; i++) {
-                if (logits[base + i] > logits[base + best]) {
+                float v = logits.get(base + i);
+                if (v > bestVal) {
                     best = i;
+                    bestVal = v;
                 }
             }
             return best;

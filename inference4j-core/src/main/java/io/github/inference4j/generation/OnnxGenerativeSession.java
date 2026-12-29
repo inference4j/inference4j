@@ -89,38 +89,39 @@ public class OnnxGenerativeSession implements GenerativeSession {
     @Override
     public ForwardResult prefill(long[] tokenIds) {
         if (tokenIds.length > 1) {
-            long[] prefix = Arrays.copyOf(tokenIds, tokenIds.length - 1);
+            int prefixLen = tokenIds.length - 1;
+            Map<String, Tensor> inputs = prefillInputs(tokenIds, prefixLen);
             if (nativeCache) {
-                keepNativeCache(session.runNative(prefillInputs(prefix), NativeTensors.empty(), cacheOutputNames));
+                keepNativeCache(session.runNative(inputs, NativeTensors.empty(), cacheOutputNames));
             } else {
-                updateCache(session.run(prefillInputs(prefix), cacheOutputNames));
+                updateCache(session.run(inputs, cacheOutputNames));
             }
-            this.sequenceLength = prefix.length;
+            this.sequenceLength = prefixLen;
             return decode(tokenIds[tokenIds.length - 1]);
         }
         this.sequenceLength = tokenIds.length;
         if (nativeCache) {
-            NativeTensors step = session.runNative(prefillInputs(tokenIds), NativeTensors.empty(), null);
+            NativeTensors step = session.runNative(prefillInputs(tokenIds, tokenIds.length), NativeTensors.empty(), null);
             float[] logits = lastLogits(step);
             keepNativeCache(step);
             return new ForwardResult(logits);
         }
-        Map<String, Tensor> outputs = session.run(prefillInputs(tokenIds));
+        Map<String, Tensor> outputs = session.run(prefillInputs(tokenIds, tokenIds.length));
         var logitsOutput = outputs.get("logits").slice(0, 0).slice(0, -1).toFloats();
         updateCache(outputs);
         return new ForwardResult(logitsOutput);
     }
 
-    private Map<String, Tensor> prefillInputs(long[] tokenIds) {
+    private Map<String, Tensor> prefillInputs(long[] tokenIds, int length) {
         Map<String, Tensor> inputs = new LinkedHashMap<>();
-        inputs.put("input_ids", Tensor.fromLongs(tokenIds, new long[]{1, tokenIds.length}));
-        inputs.put("attention_mask", Tensor.fromLongs(ones(tokenIds.length), new long[]{1, tokenIds.length}));
+        inputs.put("input_ids", Tensor.fromLongs(tokenIds, 0, length, new long[]{1, length}));
+        inputs.put("attention_mask", Tensor.fromLongs(ones(length), new long[]{1, length}));
         if (hasPositionIds) {
-            long[] positionIds = new long[tokenIds.length];
-            for (int i = 0; i < tokenIds.length; i++) {
+            long[] positionIds = new long[length];
+            for (int i = 0; i < length; i++) {
                 positionIds[i] = i;
             }
-            inputs.put("position_ids", Tensor.fromLongs(positionIds, new long[]{1, tokenIds.length}));
+            inputs.put("position_ids", Tensor.fromLongs(positionIds, new long[]{1, length}));
         }
         preFillCache(inputs);
         return inputs;

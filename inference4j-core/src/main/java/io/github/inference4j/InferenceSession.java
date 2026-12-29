@@ -547,19 +547,19 @@ public class InferenceSession implements AutoCloseable {
                 FloatBuffer buffer = onnxTensor.getFloatBuffer();
                 float[] data = new float[buffer.remaining()];
                 buffer.get(data);
-                yield Tensor.fromFloats(data, shape);
+                yield Tensor.wrapOwnedFloats(data, shape);
             }
             case FLOAT16, BFLOAT16 -> {
                 ShortBuffer buffer = onnxTensor.getShortBuffer();
                 short[] data = new short[buffer.remaining()];
                 buffer.get(data);
-                yield Tensor.fromFloat16(data, shape);
+                yield Tensor.wrapOwnedFloat16(data, shape);
             }
             case INT64 -> {
                 LongBuffer buffer = onnxTensor.getLongBuffer();
                 long[] data = new long[buffer.remaining()];
                 buffer.get(data);
-                yield Tensor.fromLongs(data, shape);
+                yield Tensor.wrapOwnedLongs(data, shape);
             }
             case BOOL -> {
                 ByteBuffer buffer = onnxTensor.getByteBuffer();
@@ -567,12 +567,12 @@ public class InferenceSession implements AutoCloseable {
                 for (int i = 0; i < data.length; i++) {
                     data[i] = buffer.get() != 0;
                 }
-                yield Tensor.fromBooleans(data, shape);
+                yield Tensor.wrapOwnedBooleans(data, shape);
             }
             case STRING -> {
                 try {
                     String[] data = (String[]) onnxTensor.getValue();
-                    yield Tensor.fromStrings(data, shape);
+                    yield Tensor.wrapOwnedStrings(data, shape);
                 } catch (OrtException e) {
                     throw new TensorConversionException("Failed to read STRING tensor: " + e.getMessage(), e);
                 }

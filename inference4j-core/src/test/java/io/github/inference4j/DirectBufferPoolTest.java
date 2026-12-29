@@ -31,6 +31,7 @@ import java.util.concurrent.Future;
 import java.util.concurrent.ThreadLocalRandom;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 class DirectBufferPoolTest {
 
@@ -96,9 +97,9 @@ class DirectBufferPoolTest {
         var pool = new DirectBufferPool();
         ByteBuffer[] buffers = new ByteBuffer[DirectBufferPool.MAX_POOLED_BUFFERS];
         for (int i = 0; i < buffers.length; i++) {
-            buffers[i] = pool.lease((i + 1) * 16);
+            buffers[i] = pool.lease(DirectBufferPool.MIN_BUCKET_BYTES * (i + 1));
         }
-        ByteBuffer extra = pool.lease(16);
+        ByteBuffer extra = pool.lease(DirectBufferPool.MIN_BUCKET_BYTES);
         for (ByteBuffer buf : buffers) {
             pool.returnBuffer(buf);
         }
@@ -107,15 +108,15 @@ class DirectBufferPoolTest {
         pool.returnBuffer(extra);
 
         assertThat(pool.size()).isEqualTo(DirectBufferPool.MAX_POOLED_BUFFERS);
-        int largest = DirectBufferPool.MAX_POOLED_BUFFERS * 16;
+        int largest = DirectBufferPool.MIN_BUCKET_BYTES * DirectBufferPool.MAX_POOLED_BUFFERS;
         assertThat(pool.lease(largest)).isNotSameAs(buffers[buffers.length - 1]);
-        assertThat(pool.lease(16)).isSameAs(buffers[0]);
+        assertThat(pool.lease(DirectBufferPool.MIN_BUCKET_BYTES)).isSameAs(buffers[0]);
     }
 
     @Test
     void returnBuffer_dropsTheLargest_whenOverTheByteCap() {
         var pool = new DirectBufferPool();
-        int big = DirectBufferPool.MAX_BUFFER_BYTES;                    // 8 MB: four fill the 32 MB cap
+        int big = 8 * 1024 * 1024;                                      // four 8 MiB buffers fill the 32 MiB cap
         List<ByteBuffer> bigOnes = new ArrayList<>();
         for (int i = 0; i < 4; i++) {
             bigOnes.add(pool.lease(big));
@@ -150,9 +151,47 @@ class DirectBufferPoolTest {
         ByteBuffer small = pool.lease(100);
 
         assertThat(small).isNotSameAs(large);
-        assertThat(small.capacity()).isEqualTo(100);
+        assertThat(small.capacity()).isEqualTo(128);
         assertThat(pool.size()).isEqualTo(1);
         assertThat(pool.lease(512)).isSameAs(large);                      // exactly 2x still qualifies
+    }
+
+    @Test
+    void growingSequenceReusesPowerOfTwoBucketsWithoutEvictionStorm() {
+        var pool = new DirectBufferPool();
+        Set<ByteBuffer> distinct = Collections.newSetFromMap(new IdentityHashMap<>());
+        for (int step = 1; step <= 64; step++) {
+            ByteBuffer buf = pool.lease(step * 8);
+            distinct.add(buf);
+            pool.returnBuffer(buf);
+        }
+        // 8..512 bytes fit in just 4 power-of-2 buckets: 64, 128, 256, 512
+        assertThat(distinct).hasSizeLessThanOrEqualTo(4);
+        assertThat(pool.size()).isLessThanOrEqualTo(4);
+    }
+
+    @Test
+    void hybridBucketsUsePowersOfTwoUpToOneMiBAndOneMiBStepsAbove() {
+        var pool = new DirectBufferPool();
+        assertThat(pool.lease(0).capacity()).isEqualTo(DirectBufferPool.MIN_BUCKET_BYTES);
+        assertThat(pool.lease(100).capacity()).isEqualTo(128);
+        assertThat(pool.lease(1024).capacity()).isEqualTo(1024);
+        assertThat(pool.lease(1024 * 1024).capacity()).isEqualTo(1024 * 1024);
+        assertThat(pool.lease(DirectBufferPool.LINEAR_BUCKET_THRESHOLD + 1).capacity())
+                .isEqualTo(2 * 1024 * 1024);
+        assertThat(pool.lease(2_437_120).capacity()).isEqualTo(3 * 1024 * 1024);
+        assertThat(pool.lease(11_304_960).capacity()).isEqualTo(11 * 1024 * 1024);
+        assertThat(pool.lease(12 * 1024 * 1024).capacity()).isEqualTo(12 * 1024 * 1024);
+        ByteBuffer max = pool.lease(DirectBufferPool.MAX_BUFFER_BYTES);
+        pool.returnBuffer(max);
+        assertThat(pool.size()).isEqualTo(1);
+    }
+
+    @Test
+    void leaseRejectsNegativeSize() {
+        var pool = new DirectBufferPool();
+        assertThatThrownBy(() -> pool.lease(-1))
+                .isInstanceOf(IllegalArgumentException.class);
     }
 
     @Test
@@ -231,10 +270,10 @@ class DirectBufferPoolTest {
         ByteBuffer small = pool.lease(32);
         pool.returnBuffer(small);
 
-        ByteBuffer large = pool.lease(64);
+        ByteBuffer large = pool.lease(128);
 
         assertThat(large).isNotSameAs(small);
-        assertThat(large.capacity()).isGreaterThanOrEqualTo(64);
+        assertThat(large.capacity()).isGreaterThanOrEqualTo(128);
         // Small buffer should still be in the pool
         assertThat(pool.size()).isEqualTo(1);
     }

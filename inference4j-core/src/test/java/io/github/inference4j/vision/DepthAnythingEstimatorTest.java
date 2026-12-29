@@ -90,23 +90,23 @@ class DepthAnythingEstimatorTest {
     // --- Depth Plane Tests ---
 
     @Test
-    void toDepthPlane_handlesRank3Output() {
+    void squeezeTo2D_handlesRank3Output() {
         Tensor depth = Tensor.fromFloats(new float[]{1f, 2f, 3f, 4f}, new long[]{1, 2, 2});
-        assertThat(DepthAnythingEstimator.toDepthPlane(depth)[1]).isEqualTo(new float[]{3f, 4f});
+        assertThat(DepthAnythingEstimator.squeezeTo2D(depth).toFloats2D()[1]).isEqualTo(new float[]{3f, 4f});
     }
 
     @Test
-    void toDepthPlane_handlesRank4Output() {
+    void squeezeTo2D_handlesRank4Output() {
         // Some exports emit [1, 1, H, W] instead of [1, H, W]
         Tensor depth = Tensor.fromFloats(new float[]{1f, 2f, 3f, 4f}, new long[]{1, 1, 2, 2});
-        assertThat(DepthAnythingEstimator.toDepthPlane(depth)[1]).isEqualTo(new float[]{3f, 4f});
+        assertThat(DepthAnythingEstimator.squeezeTo2D(depth).toFloats2D()[1]).isEqualTo(new float[]{3f, 4f});
     }
 
     @Test
-    void toDepthPlane_throwsWhenNotReducibleTo2D() {
+    void squeezeTo2D_throwsWhenNotReducibleTo2D() {
         Tensor depth = Tensor.fromFloats(new float[]{1f, 2f, 3f, 4f, 5f, 6f, 7f, 8f},
                 new long[]{2, 2, 2});
-        assertThatThrownBy(() -> DepthAnythingEstimator.toDepthPlane(depth))
+        assertThatThrownBy(() -> DepthAnythingEstimator.squeezeTo2D(depth))
                 .isInstanceOf(InferenceException.class)
                 .hasMessageContaining("2D");
     }
@@ -131,15 +131,17 @@ class DepthAnythingEstimatorTest {
     // --- Resampling Tests ---
 
     @Test
-    void resample_returnsSameArrayWhenDimensionsAlreadyMatch() {
-        float[][] src = {{1f, 2f}, {3f, 4f}};
-        assertThat(DepthAnythingEstimator.resample(src, 2, 2)).isSameAs(src);
+    void resample_copiesRowsWhenDimensionsAlreadyMatch() {
+        Tensor src = Tensor.fromFloats(new float[]{1f, 2f, 3f, 4f}, new long[]{2, 2});
+        float[][] result = DepthAnythingEstimator.resample(src.asFloatBuffer(), 2, 2, 2, 2);
+        assertThat(result[0]).isEqualTo(new float[]{1f, 2f});
+        assertThat(result[1]).isEqualTo(new float[]{3f, 4f});
     }
 
     @Test
     void resample_preservesCornerValues() {
-        float[][] src = {{0f, 10f}, {20f, 30f}};
-        float[][] result = DepthAnythingEstimator.resample(src, 4, 4);
+        Tensor src = Tensor.fromFloats(new float[]{0f, 10f, 20f, 30f}, new long[]{2, 2});
+        float[][] result = DepthAnythingEstimator.resample(src.asFloatBuffer(), 2, 2, 4, 4);
 
         assertThat(result[0][0]).isCloseTo(0f, within(1e-4f));
         assertThat(result[0][3]).isCloseTo(10f, within(1e-4f));
@@ -149,16 +151,22 @@ class DepthAnythingEstimatorTest {
 
     @Test
     void resample_interpolatesBetweenCorners() {
-        float[][] src = {{0f, 10f}, {0f, 10f}};
-        float[][] result = DepthAnythingEstimator.resample(src, 3, 3);
+        Tensor src = Tensor.fromFloats(new float[]{0f, 10f, 0f, 10f}, new long[]{2, 2});
+        float[][] result = DepthAnythingEstimator.resample(src.asFloatBuffer(), 2, 2, 3, 3);
         assertThat(result[0][1]).isCloseTo(5f, within(1e-4f));
     }
 
     @Test
-    void resample_producesRequestedDimensions() {
-        float[][] result = DepthAnythingEstimator.resample(new float[][]{{1f, 2f}, {3f, 4f}}, 7, 5);
+    void resample_producesRequestedDimensionsAndHandlesSizeOne() {
+        Tensor src = Tensor.fromFloats(new float[]{1f, 2f, 3f, 4f}, new long[]{2, 2});
+        float[][] result = DepthAnythingEstimator.resample(src.asFloatBuffer(), 2, 2, 7, 5);
         assertThat(result.length).isEqualTo(5);
         assertThat(result[0].length).isEqualTo(7);
+
+        Tensor single = Tensor.fromFloats(new float[]{42f}, new long[]{1, 1});
+        float[][] broadcast = DepthAnythingEstimator.resample(single.asFloatBuffer(), 1, 1, 3, 2);
+        assertThat(broadcast[0]).containsExactly(42f, 42f, 42f);
+        assertThat(broadcast[1]).containsExactly(42f, 42f, 42f);
     }
 
     // --- End-to-End Tests ---
