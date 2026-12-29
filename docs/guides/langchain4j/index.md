@@ -82,7 +82,7 @@ Add the adapter module next to the LangChain4j dependencies. It includes `infere
   in `inference4j-core`.
 
 !!! tip "Quarkus"
-    Using `quarkus-langchain4j`? The incubating `quarkus-inference4j-langchain4j` companion module provides CDI beans
+    Using `quarkus-langchain4j`? The `quarkus-inference4j-langchain4j` companion module provides CDI beans
     for `@InputGuardrails`, `EmbeddingModel`, `ScoringModel`, `Inference4jPiiRedactor`, and the document parsers, plus
     a build-time ONNX Runtime `>= 1.32.0` guard. See the [Quarkus guide](../quarkus.md).
 

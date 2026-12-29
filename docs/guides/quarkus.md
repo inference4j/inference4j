@@ -1,26 +1,8 @@
 # Quarkus
 
-`quarkus-inference4j` brings inference4j's local ONNX models to Quarkus with lazy CDI beans, optional startup warmup,
-automatic native resource cleanup, observability integrations, and GraalVM/Mandrel Native Image support.
-
-!!! warning "Incubating — not yet on Maven Central"
-
-    `quarkus-inference4j` is hosted in **Quarkiverse** at
-    [quarkiverse/quarkus-inference4j](https://github.com/quarkiverse/quarkus-inference4j) (publishing under
-    `io.quarkiverse.inference4j`) and is awaiting its first Quarkiverse release.
-
-    Until the first Quarkiverse release lands, install `quarkus-inference4j` locally from source (it resolves
-    `inference4j` `0.16.0` from Maven Central once `quarkus-inference4j` bumps `<inference4j.version>` to `0.16.0`):
-
-    ```bash
-    git clone https://github.com/quarkiverse/quarkus-inference4j.git
-    mvn -f quarkus-inference4j/pom.xml install -DskipTests -Dinference4j.version=0.16.0
-    ```
-
-    If `quarkus-inference4j/pom.xml` still declares `0.15.1-SNAPSHOT`, also override `<inference4j.version>0.16.0</inference4j.version>`
-    in your application build (because the installed parent POM is not flattened).
-
-    The `io.quarkiverse.inference4j` coordinates below work today against a locally installed build.
+[`quarkus-inference4j`](https://github.com/quarkiverse/quarkus-inference4j) brings inference4j's local ONNX models to
+Quarkus with lazy CDI beans, optional startup warmup, automatic native resource cleanup, observability integrations,
+and GraalVM/Mandrel Native Image support.
 
 ## Requirements
 
@@ -39,31 +21,41 @@ automatic native resource cleanup, observability integrations, and GraalVM/Mandr
 | `quarkus-inference4j-langchain4j` | CDI adapters for `quarkus-langchain4j` (guardrail, PII redaction, embeddings, reranking, OCR/audio parsers, chat model) + ORT `>= 1.32.0` build-time guard | Guardrail, PII, embeddings, reranking, audio parser out of the box; OCR opt-in via `quarkus-awt` |
 | `quarkus-inference4j-genai` | `TextGenerator`, `VisionLanguageModel`, and `WhisperSpeechModel` backed by `onnxruntime-genai` | JVM-only in v1 (fails fast in native builds) |
 
-## Target Maven coordinates
+## Add the dependency
 
-Once published via Quarkiverse (or installed locally as `1.0.0-SNAPSHOT`):
+`quarkus-inference4j` is published to Maven Central under `io.quarkiverse.inference4j`:
 
-```xml
-<dependencyManagement>
+=== "Maven"
+
+    ```xml
+    <dependencyManagement>
+        <dependencies>
+            <!-- Import before quarkus-langchain4j-bom if you also use quarkus-langchain4j -->
+            <dependency>
+                <groupId>io.quarkiverse.inference4j</groupId>
+                <artifactId>quarkus-inference4j-bom</artifactId>
+                <version>1.0.0</version>
+                <type>pom</type>
+                <scope>import</scope>
+            </dependency>
+        </dependencies>
+    </dependencyManagement>
+
     <dependencies>
-        <!-- Import before quarkus-langchain4j-bom if you also use quarkus-langchain4j -->
         <dependency>
             <groupId>io.quarkiverse.inference4j</groupId>
-            <artifactId>quarkus-inference4j-bom</artifactId>
-            <version>${quarkusInference4jVersion}</version>
-            <type>pom</type>
-            <scope>import</scope>
+            <artifactId>quarkus-inference4j</artifactId>
         </dependency>
     </dependencies>
-</dependencyManagement>
+    ```
 
-<dependencies>
-    <dependency>
-        <groupId>io.quarkiverse.inference4j</groupId>
-        <artifactId>quarkus-inference4j</artifactId>
-    </dependency>
-</dependencies>
-```
+=== "Gradle"
+
+    ```groovy
+    // Declare before quarkus-langchain4j-bom if you also use quarkus-langchain4j
+    implementation enforcedPlatform('io.quarkiverse.inference4j:quarkus-inference4j-bom:1.0.0')
+    implementation 'io.quarkiverse.inference4j:quarkus-inference4j'
+    ```
 
 ## Quick start
 
