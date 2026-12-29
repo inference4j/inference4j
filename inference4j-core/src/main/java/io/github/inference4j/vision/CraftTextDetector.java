@@ -23,6 +23,7 @@ import io.github.inference4j.Tensor;
 import io.github.inference4j.model.AbstractModelBuilder;
 
 import java.awt.image.BufferedImage;
+import java.nio.FloatBuffer;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.Map;
@@ -155,20 +156,21 @@ public class CraftTextDetector
 
     private static Tensor toTensor(Resized image) {
         int plane = image.width() * image.height();
-        float[] data = new float[3 * plane];
+        Tensor.FloatWriter writer = Tensor.floatWriter(1, 3, image.height(), image.width());
         float[] mean = new float[3];
         float[] std = new float[3];
         for (int c = 0; c < 3; c++) {
             mean[c] = (float) (IMAGENET_MEAN[c] * 255.0);
             std[c] = (float) (IMAGENET_STD[c] * 255.0);
         }
+        int[] pixels = image.pixels();
         for (int i = 0; i < plane; i++) {
-            int rgb = image.pixels()[i];
-            data[i] = (((rgb >> 16) & 0xFF) - mean[0]) / std[0];
-            data[plane + i] = (((rgb >> 8) & 0xFF) - mean[1]) / std[1];
-            data[2 * plane + i] = ((rgb & 0xFF) - mean[2]) / std[2];
+            int rgb = pixels[i];
+            writer.set(i, (((rgb >> 16) & 0xFF) - mean[0]) / std[0]);
+            writer.set(plane + i, (((rgb >> 8) & 0xFF) - mean[1]) / std[1]);
+            writer.set(2 * plane + i, ((rgb & 0xFF) - mean[2]) / std[2]);
         }
-        return Tensor.fromFloats(data, new long[]{1, 3, image.height(), image.width()});
+        return writer.build();
     }
 
     private static List<TextRegion> decode(Map<String, Tensor> outputs, CraftPostProcessor postProcessor,
@@ -177,12 +179,12 @@ public class CraftTextDetector
         long[] shape = scoreMap.shape();
         int mapHeight = (int) shape[1];
         int mapWidth = (int) shape[2];
-        float[] data = scoreMap.toFloats();
+        FloatBuffer data = scoreMap.asFloatBuffer();
         float[] text = new float[mapHeight * mapWidth];
         float[] link = new float[mapHeight * mapWidth];
         for (int i = 0; i < text.length; i++) {
-            text[i] = data[2 * i];
-            link[i] = data[2 * i + 1];
+            text[i] = data.get(2 * i);
+            link[i] = data.get(2 * i + 1);
         }
         double ratio = scaleRatio(image.getWidth(), image.getHeight(), targetSize, magRatio);
         // The reference multiplies by (1 / ratio) * 2: each score-map pixel covers two input pixels

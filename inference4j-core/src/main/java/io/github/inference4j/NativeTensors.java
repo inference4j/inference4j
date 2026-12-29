@@ -115,13 +115,13 @@ public final class NativeTensors implements AutoCloseable {
     /** The run result that owns the native memory, shared by all views of it. */
     static final class Owner {
         private final OrtSession.Result result;
-        private boolean closed;
+        private volatile boolean closed;
 
         Owner(OrtSession.Result result) {
             this.result = result;
         }
 
-        void close() {
+        synchronized void close() {
             if (!closed && result != null) {
                 closed = true;
                 result.close();

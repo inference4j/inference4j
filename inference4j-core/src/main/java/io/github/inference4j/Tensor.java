@@ -17,14 +17,19 @@
 package io.github.inference4j;
 
 import io.github.inference4j.exception.TensorConversionException;
+import java.nio.FloatBuffer;
+import java.nio.LongBuffer;
 import java.util.Arrays;
+import java.util.Objects;
 
 /**
  * An immutable, typed multi-dimensional array of numeric data.
  *
  * <p>Tensors are the data exchange format between Java code and ONNX Runtime.
  * They hold a flat data array and a shape that defines the logical dimensions.
- * Data is defensively copied on creation and retrieval.
+ * Public array factories and getters defensively copy data; use {@link #floatWriter(long...)} to
+ * build float tensors without an extra copy, and {@link #asFloatBuffer()} / {@link #asLongBuffer()}
+ * for zero-copy read-only views.
  *
  * <p>Create tensors via the static factory methods:
  * <pre>{@code
@@ -38,7 +43,7 @@ import java.util.Arrays;
  * @see TensorType
  * @see InferenceSession#run(java.util.Map)
  */
-public class Tensor {
+public final class Tensor {
 
     private final Object data;
     private final long[] shape;
@@ -117,6 +122,172 @@ public class Tensor {
     public static Tensor fromBooleans(boolean[] data, long[] shape) {
         validateShape(data.length, shape);
         return new Tensor(data.clone(), shape, TensorType.BOOL);
+    }
+
+    /**
+     * Creates a float tensor from a slice of the given array with a single copy.
+     *
+     * @param data   source array
+     * @param offset start index (inclusive)
+     * @param length number of elements to copy
+     * @param shape  the tensor dimensions
+     * @return a new float tensor
+     * @throws IndexOutOfBoundsException if the range is outside {@code data}
+     * @throws TensorConversionException if {@code length} does not match the shape
+     */
+    public static Tensor fromFloats(float[] data, int offset, int length, long[] shape) {
+        Objects.checkFromIndexSize(offset, length, data.length);
+        validateShape(length, shape);
+        return new Tensor(Arrays.copyOfRange(data, offset, offset + length), shape, TensorType.FLOAT);
+    }
+
+    /**
+     * Creates a long tensor from a slice of the given array with a single copy.
+     *
+     * @param data   source array
+     * @param offset start index (inclusive)
+     * @param length number of elements to copy
+     * @param shape  the tensor dimensions
+     * @return a new long tensor
+     * @throws IndexOutOfBoundsException if the range is outside {@code data}
+     * @throws TensorConversionException if {@code length} does not match the shape
+     */
+    public static Tensor fromLongs(long[] data, int offset, int length, long[] shape) {
+        Objects.checkFromIndexSize(offset, length, data.length);
+        validateShape(length, shape);
+        return new Tensor(Arrays.copyOfRange(data, offset, offset + length), shape, TensorType.LONG);
+    }
+
+    /**
+     * Returns a single-use, thread-confined builder that populates a float tensor without a second copy.
+     *
+     * @param shape the tensor dimensions
+     * @return a new {@link FloatWriter} bound to the calling thread
+     * @throws TensorConversionException if any dimension is negative or the total element count overflows
+     */
+    public static FloatWriter floatWriter(long... shape) {
+        return new FloatWriter(shape);
+    }
+
+    // Package-private zero-copy factories for freshly allocated internal arrays (e.g. InferenceSession.fromOnnxTensor).
+    // Callers MUST NOT retain or mutate ownedData after calling these methods.
+    static Tensor wrapOwnedFloats(float[] ownedData, long[] shape) {
+        Objects.requireNonNull(ownedData, "ownedData");
+        validateShape(ownedData.length, shape);
+        return new Tensor(ownedData, shape, TensorType.FLOAT);
+    }
+
+    static Tensor wrapOwnedFloat16(short[] ownedData, long[] shape) {
+        Objects.requireNonNull(ownedData, "ownedData");
+        validateShape(ownedData.length, shape);
+        return new Tensor(ownedData, shape, TensorType.FLOAT16);
+    }
+
+    static Tensor wrapOwnedLongs(long[] ownedData, long[] shape) {
+        Objects.requireNonNull(ownedData, "ownedData");
+        validateShape(ownedData.length, shape);
+        return new Tensor(ownedData, shape, TensorType.LONG);
+    }
+
+    static Tensor wrapOwnedBooleans(boolean[] ownedData, long[] shape) {
+        Objects.requireNonNull(ownedData, "ownedData");
+        validateShape(ownedData.length, shape);
+        return new Tensor(ownedData, shape, TensorType.BOOL);
+    }
+
+    static Tensor wrapOwnedStrings(String[] ownedData, long[] shape) {
+        Objects.requireNonNull(ownedData, "ownedData");
+        validateShape(ownedData.length, shape);
+        return new Tensor(ownedData, shape, TensorType.STRING);
+    }
+
+    /** Returns the total number of elements in this tensor. */
+    public int length() {
+        return switch (type) {
+            case FLOAT -> ((float[]) data).length;
+            case FLOAT16 -> ((short[]) data).length;
+            case LONG -> ((long[]) data).length;
+            case BOOL -> ((boolean[]) data).length;
+            case STRING -> ((String[]) data).length;
+            default -> throw new TensorConversionException("Unsupported tensor type: " + type);
+        };
+    }
+
+    /**
+     * Returns a fresh read-only {@link FloatBuffer} view of this tensor's data.
+     *
+     * <p>For {@link TensorType#FLOAT}, no element array is copied. For {@link TensorType#FLOAT16},
+     * values are converted to float32 on each call and wrapped in a read-only buffer; hold onto the
+     * returned buffer if reading multiple elements. Each call returns an independent buffer with its
+     * own cursor state, so concurrent callers are safe.
+     *
+     * @throws TensorConversionException if this tensor is not {@link TensorType#FLOAT} or {@link TensorType#FLOAT16}
+     */
+    public FloatBuffer asFloatBuffer() {
+        if (type == TensorType.FLOAT) {
+            return FloatBuffer.wrap((float[]) data).asReadOnlyBuffer();
+        }
+        if (type == TensorType.FLOAT16) {
+            short[] fp16 = (short[]) data;
+            float[] converted = new float[fp16.length];
+            for (int i = 0; i < fp16.length; i++) {
+                converted[i] = fp16ToFloat32(fp16[i]);
+            }
+            return FloatBuffer.wrap(converted).asReadOnlyBuffer();
+        }
+        throw new TensorConversionException("Cannot read " + type + " tensor as FloatBuffer");
+    }
+
+    /**
+     * Returns a fresh read-only {@link LongBuffer} view of this tensor's data with no array copy.
+     *
+     * @throws TensorConversionException if this tensor is not {@link TensorType#LONG}
+     */
+    public LongBuffer asLongBuffer() {
+        if (type != TensorType.LONG) {
+            throw new TensorConversionException("Cannot read " + type + " tensor as LongBuffer");
+        }
+        return LongBuffer.wrap((long[]) data).asReadOnlyBuffer();
+    }
+
+    /**
+     * Returns the float value at the given flat index with no allocation.
+     * Supports both {@link TensorType#FLOAT} and {@link TensorType#FLOAT16}.
+     *
+     * @throws TensorConversionException if this tensor is not {@link TensorType#FLOAT} or {@link TensorType#FLOAT16}
+     */
+    public float floatAt(int index) {
+        if (type == TensorType.FLOAT) {
+            return ((float[]) data)[index];
+        }
+        if (type == TensorType.FLOAT16) {
+            return fp16ToFloat32(((short[]) data)[index]);
+        }
+        throw new TensorConversionException("Cannot read " + type + " tensor as FLOAT");
+    }
+
+    /**
+     * Returns the long value at the given flat index with no allocation.
+     *
+     * @throws TensorConversionException if this tensor is not {@link TensorType#LONG}
+     */
+    public long longAt(int index) {
+        if (type != TensorType.LONG) {
+            throw new TensorConversionException("Cannot read " + type + " tensor as LONG");
+        }
+        return ((long[]) data)[index];
+    }
+
+    /**
+     * Returns the boolean value at the given flat index with no allocation.
+     *
+     * @throws TensorConversionException if this tensor is not {@link TensorType#BOOL}
+     */
+    public boolean booleanAt(int index) {
+        if (type != TensorType.BOOL) {
+            throw new TensorConversionException("Cannot read " + type + " tensor as BOOL");
+        }
+        return ((boolean[]) data)[index];
     }
 
     /** Returns a copy of this tensor's shape. */
@@ -308,6 +479,11 @@ public class Tensor {
             }
         }
 
+        // Fast path: slicing a size-1 axis preserves exact flat layout (same as squeeze(axis))
+        if (axisSize == 1) {
+            return new Tensor(data, newShape, type);
+        }
+
         // innerSize = product of all dimensions after the sliced axis
         // This is the "stride" — how many elements one step along this axis covers
         int innerSize = 1;
@@ -444,14 +620,32 @@ public class Tensor {
     }
 
     private static void validateShape(int dataLength, long[] shape) {
-        long expected = 1;
-        for (long dim : shape) {
-            expected *= dim;
-        }
+        long expected = expectedLength(shape);
         if (dataLength != expected) {
             throw new TensorConversionException(
                     "Data length " + dataLength + " does not match shape " +
                             Arrays.toString(shape) + " (expected " + expected + " elements)");
+        }
+    }
+
+    private static int expectedLength(long[] shape) {
+        long expected = 1;
+        try {
+            for (long dim : shape) {
+                if (dim < 0) {
+                    throw new TensorConversionException(
+                            "Negative dimension in shape " + Arrays.toString(shape));
+                }
+                if (dim > Integer.MAX_VALUE) {
+                    throw new TensorConversionException(
+                            "Dimension exceeds maximum tensor size in shape " + Arrays.toString(shape));
+                }
+                expected = Math.multiplyExact(expected, dim);
+            }
+            return Math.toIntExact(expected);
+        } catch (ArithmeticException e) {
+            throw new TensorConversionException(
+                    "Shape " + Arrays.toString(shape) + " exceeds maximum tensor size", e);
         }
     }
 
@@ -477,7 +671,56 @@ public class Tensor {
         for (int i = 0; i < src.length; i++) {
             dst[i] = float32ToFp16(src[i]);
         }
-        return new Tensor(dst, shape.clone(), TensorType.FLOAT16);
+        return new Tensor(dst, shape, TensorType.FLOAT16);
+    }
+
+    /**
+     * Thread-confined, single-use writer for constructing an immutable float {@link Tensor} without a
+     * defensive copy. Calling {@link #build()} releases ownership of the backing array and invalidates
+     * this writer so the resulting {@link Tensor} can never be mutated afterward.
+     */
+    public static final class FloatWriter {
+
+        private final Thread owner = Thread.currentThread();
+        private final long[] shape;
+        private float[] data;
+
+        private FloatWriter(long[] shape) {
+            this.shape = shape.clone();
+            this.data = new float[expectedLength(this.shape)];
+        }
+
+        public int length() {
+            return checkUsable().length;
+        }
+
+        public void set(int index, float value) {
+            checkUsable()[index] = value;
+        }
+
+        public void fill(float value) {
+            Arrays.fill(checkUsable(), value);
+        }
+
+        public void put(int destIndex, float[] src, int srcOffset, int length) {
+            System.arraycopy(src, srcOffset, checkUsable(), destIndex, length);
+        }
+
+        public Tensor build() {
+            float[] owned = checkUsable();
+            this.data = null;
+            return new Tensor(owned, shape, TensorType.FLOAT);
+        }
+
+        private float[] checkUsable() {
+            if (Thread.currentThread() != owner) {
+                throw new IllegalStateException("FloatWriter must only be used by the thread that created it");
+            }
+            if (data == null) {
+                throw new IllegalStateException("FloatWriter has already been built");
+            }
+            return data;
+        }
     }
 
     /**

@@ -27,14 +27,20 @@ import java.util.TreeMap;
  * A pool of direct {@link ByteBuffer}s for input tensors, keyed by capacity.
  *
  * <p>{@code lease(n)} returns the smallest pooled buffer that holds {@code n} bytes, as long as it is
- * at most {@value #MAX_OVERSIZE}x {@code n}; otherwise it allocates a new buffer, so a small input does
- * not tie up a large buffer.
+ * at most {@value #MAX_OVERSIZE}x {@code n} (except buffers in the minimum bucket, which are always
+ * reused for smaller requests); otherwise it allocates a new buffer, so a small input does not tie up
+ * a large buffer.
  *
- * <p>The pool keeps at most {@value #MAX_POOLED_BUFFERS} buffers and {@link #MAX_POOLED_BYTES} bytes.
- * When it is over either limit, the largest buffers go first, so one long input does not leave its
- * buffers pinned for the life of the session. Buffers above {@link #MAX_BUFFER_BYTES} are never pooled:
- * allocating them costs little next to the inference they feed. Sizes are exact: a direct buffer's
- * {@code capacity()} is the off-heap memory it holds.
+ * <p>Allocated capacities use hybrid bucketing to avoid eviction storms on growing sequences without
+ * wasting multi-MiB slabs on large vision inputs: power-of-2 buckets from {@code MIN_BUCKET_BYTES}
+ * (64 B) up to {@code LINEAR_BUCKET_THRESHOLD} (1 MiB), then 1 MiB increments up to
+ * {@link #MAX_BUFFER_BYTES} (20 MiB). Buffers in the minimum bucket always satisfy smaller requests.
+ *
+ * <p>The pool keeps at most {@value #MAX_POOLED_BUFFERS} buffers and {@link #MAX_POOLED_BYTES} bytes
+ * (32 MiB). When it is over either limit, the largest buffers go first, so one long input does not leave
+ * its buffers pinned for the life of the session. Buffers above {@link #MAX_BUFFER_BYTES} are never
+ * pooled: allocating them costs little next to the inference they feed. Sizes are exact: a direct
+ * buffer's {@code capacity()} is the off-heap memory it holds.
  *
  * <p>Thread-safe: an {@link InferenceSession} shared between threads leases and returns buffers
  * concurrently. The lock covers only map updates; new buffers are allocated outside it.
@@ -43,7 +49,10 @@ class DirectBufferPool {
 
     static final int MAX_POOLED_BUFFERS = 32;
     static final long MAX_POOLED_BYTES = 32L * 1024 * 1024;
-    static final int MAX_BUFFER_BYTES = 8 * 1024 * 1024;
+    static final int MAX_BUFFER_BYTES = 20 * 1024 * 1024;
+    static final int MIN_BUCKET_BYTES = 64;
+    static final int LINEAR_BUCKET_THRESHOLD = 1024 * 1024;
+    static final int LINEAR_BUCKET_STEP = 1024 * 1024;
     static final int MAX_OVERSIZE = 2;
 
     private final TreeMap<Integer, Deque<ByteBuffer>> pool = new TreeMap<>();
@@ -58,17 +67,35 @@ class DirectBufferPool {
      * @return a direct ByteBuffer in native byte order with position 0
      */
     ByteBuffer lease(int requiredBytes) {
+        if (requiredBytes < 0) {
+            throw new IllegalArgumentException("requiredBytes must be non-negative: " + requiredBytes);
+        }
         ByteBuffer pooled = takePooled(requiredBytes);
         if (pooled != null) {
             return pooled;
         }
+        int capacity = requiredBytes <= MAX_BUFFER_BYTES
+                ? bucketSize(requiredBytes)
+                : requiredBytes;
         // Allocate outside the lock: allocateDirect zero-fills, and near the direct-memory limit it runs GC
-        return ByteBuffer.allocateDirect(requiredBytes).order(ByteOrder.nativeOrder());
+        return ByteBuffer.allocateDirect(capacity).order(ByteOrder.nativeOrder());
+    }
+
+    private static int bucketSize(int requiredBytes) {
+        if (requiredBytes <= MIN_BUCKET_BYTES) {
+            return MIN_BUCKET_BYTES;
+        }
+        if (requiredBytes <= LINEAR_BUCKET_THRESHOLD) {
+            return Integer.highestOneBit(requiredBytes - 1) << 1;
+        }
+        int rounded = ((requiredBytes + LINEAR_BUCKET_STEP - 1) / LINEAR_BUCKET_STEP) * LINEAR_BUCKET_STEP;
+        return Math.min(rounded, MAX_BUFFER_BYTES);
     }
 
     private synchronized ByteBuffer takePooled(int requiredBytes) {
         Map.Entry<Integer, Deque<ByteBuffer>> entry = pool.ceilingEntry(requiredBytes);
-        if (entry == null || (long) entry.getKey() > (long) requiredBytes * MAX_OVERSIZE) {
+        if (entry == null || (entry.getKey() > MIN_BUCKET_BYTES
+                && (long) entry.getKey() > (long) requiredBytes * MAX_OVERSIZE)) {
             return null;
         }
         ByteBuffer buffer = remove(entry);

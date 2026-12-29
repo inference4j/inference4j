@@ -18,6 +18,7 @@ package io.github.inference4j.vision;
 
 import java.awt.image.BufferedImage;
 import java.io.IOException;
+import java.nio.FloatBuffer;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -170,14 +171,14 @@ public class Sam2Segmenter implements PromptableSegmenter {
         int[] resized = PilImages.resizeBilinear(rgb, w, h, INPUT_SIZE, INPUT_SIZE);
 
         int plane = INPUT_SIZE * INPUT_SIZE;
-        float[] data = new float[3 * plane];
+        Tensor.FloatWriter writer = Tensor.floatWriter(1, 3, INPUT_SIZE, INPUT_SIZE);
         for (int i = 0; i < plane; i++) {
             int p = resized[i];
-            data[i] = (((p >> 16) & 0xFF) / 255f - IMAGENET_MEAN[0]) / IMAGENET_STD[0];
-            data[plane + i] = (((p >> 8) & 0xFF) / 255f - IMAGENET_MEAN[1]) / IMAGENET_STD[1];
-            data[2 * plane + i] = ((p & 0xFF) / 255f - IMAGENET_MEAN[2]) / IMAGENET_STD[2];
+            writer.set(i, (((p >> 16) & 0xFF) / 255f - IMAGENET_MEAN[0]) / IMAGENET_STD[0]);
+            writer.set(plane + i, (((p >> 8) & 0xFF) / 255f - IMAGENET_MEAN[1]) / IMAGENET_STD[1]);
+            writer.set(2 * plane + i, ((p & 0xFF) / 255f - IMAGENET_MEAN[2]) / IMAGENET_STD[2]);
         }
-        return Tensor.fromFloats(data, new long[]{1, 3, INPUT_SIZE, INPUT_SIZE});
+        return writer.build();
     }
 
     /**
@@ -225,16 +226,16 @@ public class Sam2Segmenter implements PromptableSegmenter {
         if (shape.length != 5) {
             throw new InferenceException("Expected pred_masks of rank 5 but got rank " + shape.length);
         }
-        return new Proposals(scores.toFloats(), masks.toFloats(), (int) shape[3], (int) shape[4]);
+        return new Proposals(scores.toFloats(), masks.asFloatBuffer(), (int) shape[3], (int) shape[4]);
     }
 
     /** The decoder's candidate masks for one prompt, as low-resolution logits. */
-    private record Proposals(float[] scores, float[] logits, int maskHeight, int maskWidth) {
+    private record Proposals(float[] scores, FloatBuffer logits, int maskHeight, int maskWidth) {
 
         SegmentationMask toMask(int index, int width, int height) {
             int size = maskHeight * maskWidth;
             float[] plane = new float[size];
-            System.arraycopy(logits, index * size, plane, 0, size);
+            logits.get(index * size, plane, 0, size);
             return Sam2Segmenter.toMask(plane, maskWidth, maskHeight, width, height, scores[index]);
         }
     }

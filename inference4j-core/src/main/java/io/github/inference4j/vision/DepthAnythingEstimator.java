@@ -20,6 +20,7 @@ import java.awt.Graphics2D;
 import java.awt.RenderingHints;
 import java.awt.image.BufferedImage;
 import java.io.IOException;
+import java.nio.FloatBuffer;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.Map;
@@ -33,6 +34,7 @@ import io.github.inference4j.Tensor;
 import io.github.inference4j.exception.InferenceException;
 import io.github.inference4j.processing.Preprocessor;
 import io.github.inference4j.model.AbstractModelBuilder;
+import io.github.inference4j.preprocessing.image.ImagePixels;
 
 /**
  * Monocular depth estimation with Depth Anything V2.
@@ -153,40 +155,43 @@ public class DepthAnythingEstimator extends AbstractInferenceTask<BufferedImage,
     static Tensor imageToTensor(BufferedImage image) {
         int w = image.getWidth();
         int h = image.getHeight();
-        float[] data = new float[3 * h * w];
+        int plane = h * w;
+        int[] pixels = ImagePixels.rgb(image);
+        Tensor.FloatWriter writer = Tensor.floatWriter(1, 3, h, w);
 
-        for (int y = 0; y < h; y++) {
-            for (int x = 0; x < w; x++) {
-                int rgb = image.getRGB(x, y);
-                float r = ((rgb >> 16) & 0xFF) / 255f;
-                float g = ((rgb >> 8) & 0xFF) / 255f;
-                float b = (rgb & 0xFF) / 255f;
+        for (int i = 0; i < plane; i++) {
+            int rgb = pixels[i];
+            float r = ((rgb >> 16) & 0xFF) / 255f;
+            float g = ((rgb >> 8) & 0xFF) / 255f;
+            float b = (rgb & 0xFF) / 255f;
 
-                data[y * w + x] = (r - IMAGENET_MEAN[0]) / IMAGENET_STD[0];
-                data[h * w + y * w + x] = (g - IMAGENET_MEAN[1]) / IMAGENET_STD[1];
-                data[2 * h * w + y * w + x] = (b - IMAGENET_MEAN[2]) / IMAGENET_STD[2];
-            }
+            writer.set(i, (r - IMAGENET_MEAN[0]) / IMAGENET_STD[0]);
+            writer.set(plane + i, (g - IMAGENET_MEAN[1]) / IMAGENET_STD[1]);
+            writer.set(2 * plane + i, (b - IMAGENET_MEAN[2]) / IMAGENET_STD[2]);
         }
 
-        return Tensor.fromFloats(data, new long[]{1, 3, h, w});
+        return writer.build();
     }
 
     // --- Post-processing ---
 
     private static DepthMap decodeDepth(Map<String, Tensor> outputs, int origW, int origH) {
         Tensor depth = findDepthOutput(outputs);
-        float[][] raw = toDepthPlane(depth);
-        float[][] resampled = resample(raw, origW, origH);
+        Tensor squeezed = squeezeTo2D(depth);
+        long[] shape = squeezed.shape();
+        int srcH = (int) shape[0];
+        int srcW = (int) shape[1];
+        float[][] resampled = resample(squeezed.asFloatBuffer(), srcW, srcH, origW, origH);
         return new DepthMap(resampled, origW, origH);
     }
 
     /**
-     * Reduces the model output to a single {@code [height][width]} plane.
+     * Reduces the model output to a 2D {@code [height, width]} tensor.
      *
      * <p>Exports disagree on rank: some emit {@code [1, H, W]}, others {@code [1, 1, H, W]}.
      * Squeezing all size-1 dimensions handles both without guessing.
      */
-    static float[][] toDepthPlane(Tensor depth) {
+    static Tensor squeezeTo2D(Tensor depth) {
         Tensor squeezed = depth.squeeze();
         long[] shape = squeezed.shape();
         if (shape.length != 2) {
@@ -194,31 +199,22 @@ public class DepthAnythingEstimator extends AbstractInferenceTask<BufferedImage,
                     "Expected a 2D depth map after squeezing but got shape with "
                             + shape.length + " dimensions");
         }
-        return squeezed.toFloats2D();
-    }
-
-    static Tensor findDepthOutput(Map<String, Tensor> outputs) {
-        Tensor named = outputs.get("predicted_depth");
-        if (named != null) {
-            return named;
-        }
-        return outputs.values().iterator().next();
+        return squeezed;
     }
 
     /**
-     * Bilinearly resamples a depth plane to the target dimensions.
-     *
-     * <p>Depth is predicted at the model's working resolution; callers expect it in the
-     * coordinates of the image they passed in.
+     * Bilinearly resamples a flat row-major depth buffer to the target dimensions without an
+     * intermediate 2D array allocation.
      */
-    static float[][] resample(float[][] src, int targetW, int targetH) {
-        int srcH = src.length;
-        int srcW = src[0].length;
+    static float[][] resample(FloatBuffer src, int srcW, int srcH, int targetW, int targetH) {
+        float[][] dst = new float[targetH][targetW];
         if (srcH == targetH && srcW == targetW) {
-            return src;
+            for (int y = 0; y < targetH; y++) {
+                src.get(y * srcW, dst[y], 0, targetW);
+            }
+            return dst;
         }
 
-        float[][] dst = new float[targetH][targetW];
         float scaleX = srcW > 1 ? (float) (srcW - 1) / Math.max(1, targetW - 1) : 0f;
         float scaleY = srcH > 1 ? (float) (srcH - 1) / Math.max(1, targetH - 1) : 0f;
 
@@ -227,6 +223,8 @@ public class DepthAnythingEstimator extends AbstractInferenceTask<BufferedImage,
             int y0 = (int) sy;
             int y1 = Math.min(y0 + 1, srcH - 1);
             float wy = sy - y0;
+            int row0 = y0 * srcW;
+            int row1 = y1 * srcW;
 
             for (int x = 0; x < targetW; x++) {
                 float sx = x * scaleX;
@@ -234,12 +232,20 @@ public class DepthAnythingEstimator extends AbstractInferenceTask<BufferedImage,
                 int x1 = Math.min(x0 + 1, srcW - 1);
                 float wx = sx - x0;
 
-                float top = src[y0][x0] * (1 - wx) + src[y0][x1] * wx;
-                float bottom = src[y1][x0] * (1 - wx) + src[y1][x1] * wx;
+                float top = src.get(row0 + x0) * (1 - wx) + src.get(row0 + x1) * wx;
+                float bottom = src.get(row1 + x0) * (1 - wx) + src.get(row1 + x1) * wx;
                 dst[y][x] = top * (1 - wy) + bottom * wy;
             }
         }
         return dst;
+    }
+
+    static Tensor findDepthOutput(Map<String, Tensor> outputs) {
+        Tensor named = outputs.get("predicted_depth");
+        if (named != null) {
+            return named;
+        }
+        return outputs.values().iterator().next();
     }
 
     // --- Utilities ---

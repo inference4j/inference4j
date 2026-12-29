@@ -19,6 +19,11 @@ package io.github.inference4j;
 import io.github.inference4j.exception.TensorConversionException;
 import org.junit.jupiter.api.Test;
 
+import java.nio.FloatBuffer;
+import java.nio.LongBuffer;
+import java.nio.ReadOnlyBufferException;
+import java.util.concurrent.atomic.AtomicReference;
+
 import static org.assertj.core.api.Assertions.*;
 
 class TensorTest {
@@ -276,5 +281,135 @@ class TensorTest {
         assertThat(secondRow.type()).isEqualTo(TensorType.BOOL);
         assertThat(secondRow.shape()).isEqualTo(new long[]{3});
         assertThat(secondRow.toBooleans()).containsExactly(false, false, true);
+    }
+
+    @Test
+    void wrapOwnedFactoriesShareArrayWithoutDefensiveClone() {
+        float[] floats = {1f, 2f, 3f};
+        Tensor ft = Tensor.wrapOwnedFloats(floats, new long[]{1, 3});
+        assertThat(ft.rawData()).isSameAs(floats);
+
+        long[] longs = {4L, 5L};
+        Tensor lt = Tensor.wrapOwnedLongs(longs, new long[]{2});
+        assertThat(lt.rawData()).isSameAs(longs);
+
+        short[] fp16 = {Tensor.float32ToFp16(2.0f)};
+        Tensor ht = Tensor.wrapOwnedFloat16(fp16, new long[]{1});
+        assertThat(ht.rawData()).isSameAs(fp16);
+
+        boolean[] bools = {true, false};
+        Tensor bt = Tensor.wrapOwnedBooleans(bools, new long[]{2});
+        assertThat(bt.rawData()).isSameAs(bools);
+
+        String[] strings = {"a", "b"};
+        Tensor st = Tensor.wrapOwnedStrings(strings, new long[]{2});
+        assertThat(st.rawData()).isSameAs(strings);
+    }
+
+    @Test
+    void fromRangeFactoriesCopyOnlyRequestedSlice() {
+        float[] fSrc = {0f, 1f, 2f, 3f, 4f};
+        Tensor ft = Tensor.fromFloats(fSrc, 1, 3, new long[]{1, 3});
+        fSrc[2] = 99f;
+        assertThat(ft.toFloats()).containsExactly(1f, 2f, 3f);
+
+        long[] lSrc = {10L, 20L, 30L, 40L};
+        Tensor lt = Tensor.fromLongs(lSrc, 2, 2, new long[]{2});
+        lSrc[2] = 999L;
+        assertThat(lt.toLongs()).containsExactly(30L, 40L);
+    }
+
+    @Test
+    void floatWriterBuildsImmutableTensorAndRejectsReuseOrOtherThreads() throws Exception {
+        Tensor.FloatWriter writer = Tensor.floatWriter(2, 2);
+        writer.fill(1.0f);
+        writer.set(0, 5.0f);
+        writer.put(2, new float[]{9.0f, 3.0f, 4.0f}, 1, 2);
+        assertThat(writer.length()).isEqualTo(4);
+
+        AtomicReference<Throwable> otherThreadError = new AtomicReference<>();
+        Thread t = new Thread(() -> {
+            try {
+                writer.set(0, 99f);
+            } catch (Throwable ex) {
+                otherThreadError.set(ex);
+            }
+        });
+        t.start();
+        t.join();
+        assertThat(otherThreadError.get()).isInstanceOf(IllegalStateException.class);
+
+        Tensor built = writer.build();
+        assertThat(built.toFloats()).containsExactly(5.0f, 1.0f, 3.0f, 4.0f);
+        assertThatThrownBy(() -> writer.set(0, 0f)).isInstanceOf(IllegalStateException.class);
+        assertThatThrownBy(writer::build).isInstanceOf(IllegalStateException.class);
+    }
+
+    @Test
+    void readOnlyBuffersHaveIndependentCursorsAndRejectMutation() {
+        Tensor ft = Tensor.fromFloats(new float[]{1f, 2f, 3f}, new long[]{3});
+        FloatBuffer b1 = ft.asFloatBuffer();
+        FloatBuffer b2 = ft.asFloatBuffer();
+        assertThat(b1.get()).isEqualTo(1f);
+        assertThat(b2.get(0)).isEqualTo(1f);
+        assertThat(b2.position()).isZero();
+        assertThatThrownBy(() -> b1.put(0, 9f)).isInstanceOf(ReadOnlyBufferException.class);
+        assertThat(ft.floatAt(1)).isEqualTo(2f);
+        assertThat(ft.length()).isEqualTo(3);
+
+        Tensor fp16 = Tensor.fromFloat16(new short[]{Tensor.float32ToFp16(1.5f), Tensor.float32ToFp16(-2.0f)}, new long[]{2});
+        assertThat(fp16.asFloatBuffer().get(0)).isEqualTo(1.5f);
+        assertThat(fp16.floatAt(1)).isEqualTo(-2.0f);
+
+        Tensor lt = Tensor.fromLongs(new long[]{7L, 8L}, new long[]{2});
+        LongBuffer lb = lt.asLongBuffer();
+        assertThat(lb.get(1)).isEqualTo(8L);
+        assertThatThrownBy(() -> lb.put(0, 1L)).isInstanceOf(ReadOnlyBufferException.class);
+        assertThat(lt.longAt(0)).isEqualTo(7L);
+
+        Tensor bt = Tensor.fromBooleans(new boolean[]{true, false}, new long[]{2});
+        assertThat(bt.booleanAt(0)).isTrue();
+        assertThat(bt.booleanAt(1)).isFalse();
+    }
+
+    @Test
+    void sliceOnSizeOneAxisPreservesValuesWithoutExtraCopy() {
+        Tensor t = Tensor.fromFloats(new float[]{1f, 2f, 3f}, new long[]{1, 1, 3});
+        Tensor s = t.slice(0, 0).slice(0, -1);
+        assertThat(s.shape()).isEqualTo(new long[]{3});
+        assertThat(s.rawData()).isSameAs(t.rawData());
+        assertThat(s.toFloats()).containsExactly(1f, 2f, 3f);
+    }
+
+    @Test
+    void validateShapeRejectsNegativeAndOverflowingDimensions() {
+        assertThatThrownBy(() -> Tensor.fromFloats(new float[0], new long[]{-1, 0}))
+                .isInstanceOf(TensorConversionException.class);
+        assertThatThrownBy(() -> Tensor.fromFloats(new float[0], new long[]{100_000, 100_000}))
+                .isInstanceOf(TensorConversionException.class);
+        assertThatThrownBy(() -> Tensor.fromFloats(new float[0], new long[]{0, (1L << 32) + 1}))
+                .isInstanceOf(TensorConversionException.class);
+    }
+
+    @Test
+    void readOnlyViewsAndElementGettersRejectWrongTypesAndHandleEdgeSlices() {
+        Tensor longs = Tensor.fromLongs(new long[]{1L, 2L}, new long[]{2});
+        assertThatThrownBy(longs::asFloatBuffer).isInstanceOf(TensorConversionException.class);
+        assertThatThrownBy(() -> longs.floatAt(0)).isInstanceOf(TensorConversionException.class);
+        assertThatThrownBy(() -> longs.booleanAt(0)).isInstanceOf(TensorConversionException.class);
+
+        Tensor floats = Tensor.fromFloats(new float[]{42f}, new long[]{1});
+        assertThatThrownBy(floats::asLongBuffer).isInstanceOf(TensorConversionException.class);
+        assertThatThrownBy(() -> floats.longAt(0)).isInstanceOf(TensorConversionException.class);
+
+        Tensor scalar = floats.slice(0, 0);
+        assertThat(scalar.shape()).isEmpty();
+        assertThat(scalar.rawData()).isSameAs(floats.rawData());
+
+        Tensor mid = Tensor.fromFloats(new float[]{1f, 2f, 3f, 4f}, new long[]{2, 1, 2});
+        Tensor squeezed = mid.slice(1, 0);
+        assertThat(squeezed.shape()).isEqualTo(new long[]{2, 2});
+        assertThat(squeezed.rawData()).isSameAs(mid.rawData());
+        assertThatThrownBy(() -> mid.slice(1, -2)).isInstanceOf(TensorConversionException.class);
     }
 }
