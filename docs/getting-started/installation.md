@@ -106,9 +106,40 @@ See the [Spring Boot guide](../guides/spring-boot.md) for configuration details.
 
 ## Quarkus
 
-A Quarkus extension (`quarkus-inference4j`) is hosted in Quarkiverse at
-[quarkiverse/quarkus-inference4j](https://github.com/quarkiverse/quarkus-inference4j) and is awaiting its first
-Quarkiverse release. Until then, install `quarkus-inference4j` locally — see the [Quarkus guide](../guides/quarkus.md).
+For Quarkus 3.40 LTS applications (Java 17+), add [`quarkus-inference4j`](https://github.com/quarkiverse/quarkus-inference4j)
+via its BOM:
+
+=== "Maven"
+
+    ```xml
+    <dependencyManagement>
+        <dependencies>
+            <dependency>
+                <groupId>io.quarkiverse.inference4j</groupId>
+                <artifactId>quarkus-inference4j-bom</artifactId>
+                <version>1.0.0</version>
+                <type>pom</type>
+                <scope>import</scope>
+            </dependency>
+        </dependencies>
+    </dependencyManagement>
+
+    <dependencies>
+        <dependency>
+            <groupId>io.quarkiverse.inference4j</groupId>
+            <artifactId>quarkus-inference4j</artifactId>
+        </dependency>
+    </dependencies>
+    ```
+
+=== "Gradle"
+
+    ```groovy
+    implementation enforcedPlatform('io.quarkiverse.inference4j:quarkus-inference4j-bom:1.0.0')
+    implementation 'io.quarkiverse.inference4j:quarkus-inference4j'
+    ```
+
+See the [Quarkus guide](../guides/quarkus.md) for configuration and Native Image details.
 
 ## Micronaut
 
