@@ -147,8 +147,14 @@ public class SentimentController {
 and `Inference4jNativeFeature`, which automatically configures:
 
 - **Runtime initialization:** `ai.onnxruntime`, `io.github.inference4j.vision`,
-  `io.github.inference4j.preprocessing.image`, and `io.github.inference4j.model.HuggingFaceModelSource`.
+  `io.github.inference4j.preprocessing.image`, `io.github.inference4j.multimodal`,
+  `io.github.inference4j.model.HuggingFaceModelSource`, and the AWT/Java2D/ImageIO packages
+  (`com.sun.imageio`, `java.awt`, `javax.imageio`, `sun.awt`, `sun.datatransfer`, `sun.font`, `sun.java2d`).
 - **JNI metadata:** All 18 ONNX Runtime 1.32.0 JNI callback classes (only when `OnnxRuntime` is reachable).
+- **Linux AWT / Java2D / HarfBuzz FFM:** When `BufferedImage` or `ImageIO` is reachable on Linux (`Platform.LINUX`),
+  automatically registers Java2D/ImageIO/font/X11 JNI & reflection classes, `java.desktop` ICC color profiles and
+  `iio-plugin.properties`, and JDK 25+ HarfBuzz FFM downcalls/upcalls (guarded by `sun.font.HBShaper` and
+  `RuntimeForeignAccessSupport`). Non-Linux native AWT metadata is not yet configured.
 - **Single-platform native libraries:** Registers only the target OS/arch shared libraries via
   `Platform.includedIn(...)` (override with `-Dinference4j.native.platform=linux-aarch64`), avoiding multi-platform
   and `.dSYM` bloat.
@@ -157,8 +163,10 @@ and `Inference4jNativeFeature`, which automatically configures:
 - **Tiered support:**
   - **Tier 1 (NLP & Audio):** Enable **Micronaut AOT** (`deduceEnvironment = true`) so disabled Vision bean definitions
     are stripped before `native-image` runs, keeping binaries free of `java.desktop`/AWT.
-  - **Tier 2 (Vision & OCR):** Requires Linux runtime packages `freetype`, `fontconfig`, `expat`, and `libstdc++` in
-    your container image.
+  - **Tier 2 (Vision & OCR, Linux):** Requires container OS packages `freetype`, `fontconfig`, `expat`, and `libstdc++`
+    (plus a font package such as `dejavu-sans-fonts` when rendering text), co-located `libawt*.so` / `libfontmanager.so`
+    emitted by `native-image` (`-Djava.library.path=/work`), `-Djava.awt.headless=true`, and `-Djava.home=/work` with
+    writable/existing `/work/lib` and `/work/conf/fonts` directories when using `FontConfiguration` / text drawing.
   - **Tier 3 (GenAI):** JVM-only in v1; `Inference4jNativeFeature` fails fast if `TextGenerator`,
     `VisionLanguageModel`, or `WhisperSpeechModel` becomes reachable (override with
     `-Dinference4j.native.allow-genai=true`).
