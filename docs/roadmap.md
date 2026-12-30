@@ -278,6 +278,11 @@ and plain HuggingFace exports.
 - [ ] **Audio-in chat** — LFM2 / Phi-4-multimodal through `inference4j-genai` ([#89](https://github.com/inference4j/inference4j/issues/89))
 - [ ] **License-restricted LLMs** — Llama-3.2 and Gemma-3 through a user-supplied source ([#110](https://github.com/inference4j/inference4j/issues/110))
 
+## Shipped — 0.16.1
+
+- [x] **Zero-copy tensor ownership & hybrid direct buffer pooling** — eliminates redundant heap/native copies in `Tensor` and replaces power-of-2-only pooling above 1 MiB with 1 MiB buckets up to 20 MiB, reducing peak memory by 14–49% across vision and generation workloads ([#292](https://github.com/inference4j/inference4j/pull/292))
+- [x] **Micronaut Linux AWT/HarfBuzz native image support** — reachability-gated Linux AWT, Java2D, ImageIO, ICC profile, and JDK 25+ HarfBuzz FFM metadata plus `io.github.inference4j.multimodal` runtime initialization in `Inference4jNativeFeature` ([#293](https://github.com/inference4j/inference4j/pull/293))
+
 ## Shipped — 0.16.0
 
 ### NLP & Decision Models

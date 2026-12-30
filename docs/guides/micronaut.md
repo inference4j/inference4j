@@ -9,7 +9,7 @@ endpoints, and bundled GraalVM Native Image configuration.
 | | |
 |---|---|
 | **Micronaut** | 4.10.x (Java 17 and Java 21; runs on Java 17–25) |
-| **inference4j** | 0.16.0 |
+| **inference4j** | 0.16.1 |
 | **ONNX Runtime** | 1.32.0 (included transitively via `inference4j-core`) |
 
 !!! note "Micronaut 5"

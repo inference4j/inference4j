@@ -56,12 +56,12 @@ inference4j implements the full autoregressive loop in Java on top of standard O
 [redistribution](https://github.com/inference4j/onnxruntime-genai-maven) of Microsoft's
 official onnxruntime-genai Java release JAR on Maven Central:
 
-| inference4j | onnxruntime-genai | ONNX Runtime |
-|-------------|-------------------|--------------|
-| 0.16.0      | 0.17.0            | 1.32.0       |
-| 0.13.0      | 0.17.0            | 1.28.0       |
-| 0.10.1      | 0.15.2            | 1.26.0       |
-| 0.10.0      | 0.12.0            | 1.23.0       |
+| inference4j   | onnxruntime-genai | ONNX Runtime |
+|---------------|-------------------|--------------|
+| 0.16.0–0.16.1 | 0.17.0            | 1.32.0       |
+| 0.13.0        | 0.17.0            | 1.28.0       |
+| 0.10.1        | 0.15.2            | 1.26.0       |
+| 0.10.0        | 0.12.0            | 1.23.0       |
 
 !!! note "One ONNX Runtime on the classpath"
 
