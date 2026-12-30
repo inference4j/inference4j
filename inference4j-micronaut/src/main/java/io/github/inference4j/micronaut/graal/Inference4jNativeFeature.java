@@ -44,6 +44,7 @@ public final class Inference4jNativeFeature implements Feature {
             "ai.onnxruntime",
             "io.github.inference4j.vision",
             "io.github.inference4j.preprocessing.image",
+            "io.github.inference4j.multimodal",
             "io.github.inference4j.model.HuggingFaceModelSource");
 
     static final List<String> ORT_JNI_TYPES = List.of(
@@ -97,8 +98,14 @@ public final class Inference4jNativeFeature implements Feature {
     }
 
     @Override
+    public void duringSetup(DuringSetupAccess access) {
+        AwtNativeSupport.registerDuringSetup(access);
+    }
+
+    @Override
     public void beforeAnalysis(BeforeAnalysisAccess access) {
         RuntimeClassInitialization.initializeAtRunTime(RUNTIME_INIT_TARGETS.toArray(String[]::new));
+        AwtNativeSupport.registerBeforeAnalysis(access);
 
         Class<?> ortClass = access.findClassByName(ORT_CLASS);
         if (ortClass != null) {

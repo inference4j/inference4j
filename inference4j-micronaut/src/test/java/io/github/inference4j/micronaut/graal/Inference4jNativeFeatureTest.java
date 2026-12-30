@@ -17,8 +17,15 @@ package io.github.inference4j.micronaut.graal;
 
 import java.io.IOException;
 import java.io.InputStream;
+import java.lang.reflect.Array;
+import java.lang.reflect.Method;
+import java.net.URI;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.List;
 import java.util.Properties;
+import java.util.Set;
+import java.util.stream.Stream;
 
 import org.junit.jupiter.api.Test;
 
@@ -119,13 +126,88 @@ class Inference4jNativeFeatureTest {
     }
 
     @Test
-    void runtimeInitOmitsMultimodalPackage() {
+    void runtimeInitTargetsIncludeCoreVisionAndMultimodal() {
         assertThat(Inference4jNativeFeature.RUNTIME_INIT_TARGETS)
                 .containsExactlyInAnyOrder(
                         "ai.onnxruntime",
                         "io.github.inference4j.vision",
                         "io.github.inference4j.preprocessing.image",
+                        "io.github.inference4j.multimodal",
                         "io.github.inference4j.model.HuggingFaceModelSource");
+    }
+
+    @Test
+    void publicAwtAndImageIoJniClassesResolveOnClasspath() {
+        ClassLoader loader = getClass().getClassLoader();
+        List<String> publicClasses = Stream.concat(
+                        AwtNativeSupport.LINUX_JAVA2D_JNI_CLASSES.stream(),
+                        AwtNativeSupport.AWT_REFLECT_CLASSES_WITH_METHODS.stream())
+                .filter(name -> name.startsWith("java.awt.") || name.startsWith("javax.imageio."))
+                .toList();
+        assertThat(publicClasses).isNotEmpty();
+        for (String className : publicClasses) {
+            assertThatCode(() -> Class.forName(className, false, loader))
+                    .as("public AWT/ImageIO class %s must resolve", className)
+                    .doesNotThrowAnyException();
+        }
+        assertThat(AwtNativeSupport.AWT_RUNTIME_INIT_PACKAGES).doesNotHaveDuplicates();
+        assertThat(AwtNativeSupport.AWT_REFLECT_CLASSES).doesNotHaveDuplicates();
+        assertThat(AwtNativeSupport.AWT_REFLECT_CLASSES_WITH_METHODS).doesNotHaveDuplicates();
+        assertThat(AwtNativeSupport.DESKTOP_RESOURCES).doesNotHaveDuplicates();
+        assertThat(AwtNativeSupport.LINUX_JAVA2D_JNI_CLASSES).doesNotHaveDuplicates();
+        assertThat(AwtNativeSupport.AWT_REFLECT_CLASSES)
+                .doesNotContainAnyElementsOf(AwtNativeSupport.AWT_REFLECT_CLASSES_WITH_METHODS);
+    }
+
+    @Test
+    void desktopResourcesExistInJavaDesktopModule() {
+        assertThat(AwtNativeSupport.DESKTOP_RESOURCES).hasSize(6);
+        for (String resource : AwtNativeSupport.DESKTOP_RESOURCES) {
+            Path path = Path.of(URI.create("jrt:/java.desktop/" + resource));
+            assertThat(Files.exists(path))
+                    .as("java.desktop resource %s must exist", resource)
+                    .isTrue();
+        }
+    }
+
+    @Test
+    void harfBuzzFfmSignaturesUseValidTokensAndBuildDescriptors() throws Exception {
+        Set<String> validReturns = Set.of("VOID", "INT", "LONG", "FLOAT", "ADDRESS");
+        Set<String> validArgs = Set.of("INT", "LONG", "FLOAT", "ADDRESS");
+
+        assertThat(AwtNativeSupport.HARFBUZZ_FFM_DOWNCALLS).hasSize(5);
+        assertThat(AwtNativeSupport.HARFBUZZ_FFM_UPCALLS).hasSize(6);
+
+        for (AwtNativeSupport.FfmSignature sig : AwtNativeSupport.HARFBUZZ_FFM_DOWNCALLS) {
+            assertThat(validReturns).contains(sig.returnType());
+            assertThat(sig.argTypes()).allMatch(validArgs::contains);
+        }
+        for (AwtNativeSupport.FfmSignature sig : AwtNativeSupport.HARFBUZZ_FFM_UPCALLS) {
+            assertThat(validReturns).contains(sig.returnType());
+            assertThat(sig.argTypes()).allMatch(validArgs::contains);
+        }
+
+        assertThatThrownBy(() -> AwtNativeSupport.resolveLayout(Object.class, "BOGUS"))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("BOGUS");
+
+        if (Runtime.version().feature() >= 22) {
+            Class<?> memoryLayoutClass = Class.forName("java.lang.foreign.MemoryLayout");
+            Class<?> memoryLayoutArrayClass = Array.newInstance(memoryLayoutClass, 0).getClass();
+            Class<?> valueLayoutClass = Class.forName("java.lang.foreign.ValueLayout");
+            Class<?> functionDescriptorClass = Class.forName("java.lang.foreign.FunctionDescriptor");
+            Method ofVoid = functionDescriptorClass.getMethod("ofVoid", memoryLayoutArrayClass);
+            Method ofReturn = functionDescriptorClass.getMethod("of", memoryLayoutClass, memoryLayoutArrayClass);
+
+            for (AwtNativeSupport.FfmSignature sig : AwtNativeSupport.HARFBUZZ_FFM_DOWNCALLS) {
+                assertThat(AwtNativeSupport.createDescriptor(sig, memoryLayoutClass, valueLayoutClass, ofVoid, ofReturn))
+                        .isNotNull();
+            }
+            for (AwtNativeSupport.FfmSignature sig : AwtNativeSupport.HARFBUZZ_FFM_UPCALLS) {
+                assertThat(AwtNativeSupport.createDescriptor(sig, memoryLayoutClass, valueLayoutClass, ofVoid, ofReturn))
+                        .isNotNull();
+            }
+        }
     }
 
     @Test
