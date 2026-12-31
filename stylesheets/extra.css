@@ -1,0 +1,483 @@
+/* Nav section headers — visual weight */
+.md-nav--primary > .md-nav__list > .md-nav__item--nested > .md-nav__link {
+  font-weight: 700;
+  text-transform: uppercase;
+  font-size: 0.6rem;
+  letter-spacing: 0.08em;
+  opacity: 0.7;
+}
+
+/* Center mermaid diagrams */
+.mermaid {
+  text-align: center;
+}
+
+/* Indent child items under sections */
+.md-nav--primary > .md-nav__list > .md-nav__item--nested .md-nav .md-nav__link {
+  padding-left: 2rem;
+}
+
+/* Indent third-level items under nested sub-sections */
+.md-nav--primary > .md-nav__list > .md-nav__item--nested .md-nav .md-nav .md-nav__link {
+  padding-left: 3rem;
+}
+
+/* Section-index containers: pad the container only, not the link and toggle inside it */
+.md-nav--primary > .md-nav__list > .md-nav__item--nested .md-nav .md-nav__container > .md-nav__link {
+  padding-left: 0;
+}
+
+/* ── Landing page & interactive showcase player ── */
+
+.i4j-hero {
+  text-align: center;
+  padding: 1.5rem 0 2rem;
+}
+
+.i4j-hero__eyebrow {
+  display: inline-block;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--md-primary-fg-color);
+  background: color-mix(in srgb, var(--md-primary-fg-color) 11%, transparent);
+  padding: 0.28rem 0.75rem;
+  border-radius: 999px;
+  margin-bottom: 1rem;
+}
+
+.i4j-hero h1 {
+  font-size: clamp(1.9rem, 3.6vw, 2.75rem);
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  line-height: 1.15;
+  margin: 0 auto 0.85rem;
+  max-width: 18ch;
+  color: var(--md-default-fg-color);
+}
+
+.i4j-hero__lead {
+  font-size: 1.02rem;
+  line-height: 1.6;
+  color: var(--md-default-fg-color--light);
+  max-width: 60ch;
+  margin: 0 auto 1.4rem;
+}
+
+.i4j-hero__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.7rem;
+  justify-content: center;
+  margin-bottom: 0.75rem;
+}
+
+.i4j-hero__note {
+  font-size: 0.74rem;
+  color: var(--md-default-fg-color--light);
+  opacity: 0.85;
+  margin: 0 0 1.25rem;
+}
+
+.i4j-badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+  justify-content: center;
+}
+
+.i4j-badge {
+  font-size: 0.72rem;
+  font-weight: 600;
+  padding: 0.22rem 0.65rem;
+  border-radius: 6px;
+  border: 1px solid var(--md-default-fg-color--lightest);
+  background: var(--md-code-bg-color);
+  color: var(--md-default-fg-color--light);
+}
+
+/* Player chrome */
+.i4j-player {
+  border: 1px solid var(--md-default-fg-color--lightest);
+  border-radius: 14px;
+  background: var(--md-default-bg-color);
+  box-shadow: 0 8px 28px rgba(15, 23, 42, 0.07);
+  overflow: hidden;
+  margin: 1rem 0 2.5rem;
+}
+
+[data-md-color-scheme="slate"] .i4j-player {
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
+}
+
+[data-md-color-scheme="slate"] .i4j-hero__eyebrow,
+[data-md-color-scheme="slate"] .i4j-dot:hover,
+[data-md-color-scheme="slate"] .i4j-dot.is-active,
+[data-md-color-scheme="slate"] .i4j-arrow:hover,
+[data-md-color-scheme="slate"] .i4j-pill {
+  color: #c4a7f5;
+}
+
+[data-md-color-scheme="slate"] .i4j-dot:hover,
+[data-md-color-scheme="slate"] .i4j-dot.is-active,
+[data-md-color-scheme="slate"] .i4j-arrow:hover {
+  border-color: #a47bea;
+}
+
+.i4j-player__bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.75rem 1rem;
+  background: var(--md-code-bg-color);
+  border-bottom: 1px solid var(--md-default-fg-color--lightest);
+}
+
+.i4j-tabs {
+  display: flex;
+  gap: 0.35rem;
+}
+
+.i4j-tab {
+  appearance: none;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--md-default-fg-color--light);
+  font-size: 0.8rem;
+  font-weight: 650;
+  padding: 0.4rem 0.9rem;
+  border-radius: 8px;
+  cursor: pointer;
+  transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+}
+
+.i4j-tab:hover {
+  color: var(--md-default-fg-color);
+  background: color-mix(in srgb, var(--md-default-fg-color) 6%, transparent);
+}
+
+.i4j-tab.is-active {
+  background: var(--md-primary-fg-color);
+  color: var(--md-primary-bg-color);
+  box-shadow: 0 2px 6px color-mix(in srgb, var(--md-primary-fg-color) 30%, transparent);
+}
+
+.i4j-tab__count {
+  opacity: 0.75;
+  font-weight: 500;
+  margin-left: 0.2rem;
+}
+
+.i4j-player__hint {
+  font-size: 0.72rem;
+  color: var(--md-default-fg-color--light);
+}
+
+/* Sub-slide selector bar */
+.i4j-slide-nav {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.6rem;
+  padding: 0.65rem 1rem;
+  border-bottom: 1px solid var(--md-default-fg-color--lightest);
+}
+
+.i4j-dots {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+}
+
+.i4j-dot {
+  appearance: none;
+  border: 1px solid var(--md-default-fg-color--lightest);
+  background: transparent;
+  color: var(--md-default-fg-color--light);
+  font-size: 0.72rem;
+  font-weight: 600;
+  padding: 0.26rem 0.65rem;
+  border-radius: 999px;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.i4j-dot:hover {
+  border-color: var(--md-primary-fg-color);
+  color: var(--md-primary-fg-color);
+}
+
+.i4j-dot.is-active {
+  border-color: var(--md-primary-fg-color);
+  background: color-mix(in srgb, var(--md-primary-fg-color) 12%, transparent);
+  color: var(--md-primary-fg-color);
+}
+
+.i4j-arrows {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.i4j-counter {
+  font-size: 0.72rem;
+  font-variant-numeric: tabular-nums;
+  color: var(--md-default-fg-color--light);
+  min-width: 2.5rem;
+  text-align: center;
+}
+
+.i4j-arrow {
+  appearance: none;
+  border: 1px solid var(--md-default-fg-color--lightest);
+  background: var(--md-default-bg-color);
+  color: var(--md-default-fg-color);
+  font-size: 0.85rem;
+  font-weight: 700;
+  width: 1.9rem;
+  height: 1.9rem;
+  border-radius: 7px;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: border-color 0.15s ease, color 0.15s ease;
+}
+
+.i4j-arrow:hover {
+  border-color: var(--md-primary-fg-color);
+  color: var(--md-primary-fg-color);
+}
+
+/* Individual slide card */
+.i4j-slide {
+  padding: 1rem 1.15rem 1.15rem;
+}
+
+.i4j-slide__media {
+  background: #f8fafc;
+  border: 1px solid var(--md-default-fg-color--lightest);
+  border-radius: 10px;
+  padding: 0.5rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 1rem;
+  min-height: 220px;
+}
+
+[data-md-color-scheme="slate"] .i4j-slide__media {
+  background: #141724;
+}
+
+.i4j-slide__img-btn {
+  appearance: none;
+  border: 0;
+  background: transparent;
+  padding: 0;
+  margin: 0;
+  cursor: zoom-in;
+  display: flex;
+  justify-content: center;
+  width: 100%;
+}
+
+.i4j-slide__img-btn img {
+  display: block;
+  max-width: 100%;
+  max-height: 440px;
+  width: auto;
+  height: auto;
+  border-radius: 7px;
+  box-shadow: 0 2px 10px rgba(15, 23, 42, 0.08);
+}
+
+.i4j-slide__body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.35fr);
+  gap: 1.1rem;
+  align-items: start;
+}
+
+@media (max-width: 780px) {
+  .i4j-slide__body {
+    grid-template-columns: 1fr;
+  }
+}
+
+.i4j-slide__meta h3 {
+  margin: 0 0 0.35rem;
+  font-size: 1.05rem;
+  font-weight: 700;
+  color: var(--md-default-fg-color);
+}
+
+.i4j-slide__meta p {
+  margin: 0 0 0.65rem;
+  font-size: 0.82rem;
+  line-height: 1.5;
+  color: var(--md-default-fg-color--light);
+}
+
+.i4j-highlights {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  margin-bottom: 0.85rem;
+}
+
+.i4j-pill {
+  font-size: 0.68rem;
+  font-weight: 650;
+  padding: 0.18rem 0.55rem;
+  border-radius: 999px;
+  color: var(--md-primary-fg-color);
+  background: color-mix(in srgb, var(--md-primary-fg-color) 10%, transparent);
+}
+
+.i4j-slide__links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+  align-items: center;
+  font-size: 0.78rem;
+  font-weight: 600;
+}
+
+.i4j-slide__code .highlight {
+  margin: 0;
+}
+
+.i4j-slide__code pre {
+  margin: 0;
+  border-radius: 8px;
+  font-size: 0.72rem;
+}
+
+/* Framework stack grid */
+.i4j-stack-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  gap: 0.85rem;
+  margin: 1rem 0 2rem;
+}
+
+.i4j-stack-card {
+  display: block;
+  border: 1px solid var(--md-default-fg-color--lightest);
+  border-radius: 10px;
+  padding: 0.9rem 1rem;
+  background: var(--md-default-bg-color);
+  text-decoration: none !important;
+  color: var(--md-default-fg-color) !important;
+  transition: border-color 0.15s ease, transform 0.15s ease, box-shadow 0.15s ease;
+}
+
+.i4j-stack-card:hover {
+  border-color: var(--md-primary-fg-color);
+  transform: translateY(-2px);
+  box-shadow: 0 6px 18px rgba(15, 23, 42, 0.08);
+}
+
+.i4j-stack-card strong {
+  display: block;
+  font-size: 0.92rem;
+  margin-bottom: 0.25rem;
+}
+
+.i4j-stack-card span {
+  font-size: 0.76rem;
+  color: var(--md-default-fg-color--light);
+  line-height: 1.45;
+  display: block;
+}
+
+/* Benefits strip */
+.i4j-benefits {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  gap: 0.85rem;
+  margin: 1rem 0 1.5rem;
+}
+
+.i4j-benefit {
+  border-left: 3px solid var(--md-primary-fg-color);
+  padding: 0.2rem 0 0.2rem 0.85rem;
+}
+
+.i4j-benefit strong {
+  display: block;
+  font-size: 0.85rem;
+  margin-bottom: 0.15rem;
+}
+
+.i4j-benefit span {
+  font-size: 0.76rem;
+  color: var(--md-default-fg-color--light);
+  line-height: 1.45;
+}
+
+/* Lightbox modal */
+.i4j-lightbox {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  background: rgba(15, 23, 42, 0.88);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 1.5rem;
+  gap: 0.75rem;
+}
+
+.i4j-lightbox[hidden] {
+  display: none;
+}
+
+.i4j-lightbox img {
+  max-width: min(94vw, 1320px);
+  max-height: 84vh;
+  border-radius: 10px;
+  background: #ffffff;
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5);
+}
+
+.i4j-lightbox__caption {
+  color: #e2e8f0;
+  font-size: 0.82rem;
+}
+
+.i4j-lightbox__close {
+  position: fixed;
+  top: 1rem;
+  right: 1.25rem;
+  appearance: none;
+  border: 0;
+  background: rgba(255, 255, 255, 0.14);
+  color: #ffffff;
+  width: 2.3rem;
+  height: 2.3rem;
+  border-radius: 999px;
+  font-size: 1.3rem;
+  cursor: pointer;
+}
+
+.i4j-lightbox__close:hover {
+  background: rgba(255, 255, 255, 0.28);
+}
+
+.i4j-final-cta {
+  text-align: center;
+  padding: 1.5rem 1rem 0.5rem;
+  margin-top: 1.5rem;
+  border-top: 1px solid var(--md-default-fg-color--lightest);
+}
+
+.i4j-final-cta .i4j-hero__actions {
+  margin-top: 0.85rem;
+}

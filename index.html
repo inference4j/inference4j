@@ -1,0 +1,3366 @@
+
+<!doctype html>
+<html lang="en" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+        <meta name="description" content="Run AI models in Java. Three lines of code, zero setup.">
+      
+      
+      
+        <link rel="canonical" href="https://inference4j.github.io/inference4j/">
+      
+      
+      
+        <link rel="next" href="getting-started/installation/">
+      
+      
+        
+      
+      
+      <link rel="icon" href="assets/images/favicon.png">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.3">
+    
+    
+      
+        <title>inference4j</title>
+      
+    
+    
+      <link rel="stylesheet" href="assets/stylesheets/main.57a0d79d.min.css">
+      
+        
+        <link rel="stylesheet" href="assets/stylesheets/palette.fb2fffe2.min.css">
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+        
+        
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Roboto:300,300i,400,400i,700,700i%7CRoboto+Mono:400,400i,700,700i&display=fallback">
+        <style>:root{--md-text-font:"Roboto";--md-code-font:"Roboto Mono"}</style>
+      
+    
+    
+      <link rel="stylesheet" href="stylesheets/extra.css">
+    
+    <script>__md_scope=new URL(".",location),__md_hash=e=>[...e].reduce((e,_)=>(e<<5)-e+_.charCodeAt(0),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    
+      
+
+    
+    
+  <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+  <meta http-equiv="Pragma" content="no-cache">
+  <meta http-equiv="Expires" content="0">
+
+  </head>
+  
+  
+    
+    
+      
+    
+    
+    
+    
+    <body dir="ltr" data-md-color-scheme="default" data-md-color-primary="deep-purple" data-md-color-accent="indigo">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer"></label>
+    <div data-md-component="skip">
+      
+        
+        <a href="#run-ai-models-in-java-three-lines-of-code" class="md-skip">
+          Skip to content
+        </a>
+      
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+    
+      
+
+  
+
+<header class="md-header md-header--shadow" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="Header">
+    <a href="." title="inference4j" class="md-header__button md-logo" aria-label="inference4j" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            inference4j
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              Home
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+      
+        <form class="md-header__option" data-md-component="palette">
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: light)" data-md-color-scheme="default" data-md-color-primary="deep-purple" data-md-color-accent="indigo"  aria-label="Switch to dark mode"  type="radio" name="__palette" id="__palette_0">
+    
+      <label class="md-header__button md-icon" title="Switch to dark mode" for="__palette_1" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a4 4 0 0 0-4 4 4 4 0 0 0 4 4 4 4 0 0 0 4-4 4 4 0 0 0-4-4m0 10a6 6 0 0 1-6-6 6 6 0 0 1 6-6 6 6 0 0 1 6 6 6 6 0 0 1-6 6m8-9.31V4h-4.69L12 .69 8.69 4H4v4.69L.69 12 4 15.31V20h4.69L12 23.31 15.31 20H20v-4.69L23.31 12z"/></svg>
+      </label>
+    
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: dark)" data-md-color-scheme="slate" data-md-color-primary="deep-purple" data-md-color-accent="indigo"  aria-label="Switch to light mode"  type="radio" name="__palette" id="__palette_1">
+    
+      <label class="md-header__button md-icon" title="Switch to light mode" for="__palette_0" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 18c-.89 0-1.74-.2-2.5-.55C11.56 16.5 13 14.42 13 12s-1.44-4.5-3.5-5.45C10.26 6.2 11.11 6 12 6a6 6 0 0 1 6 6 6 6 0 0 1-6 6m8-9.31V4h-4.69L12 .69 8.69 4H4v4.69L.69 12 4 15.31V20h4.69L12 23.31 15.31 20H20v-4.69L23.31 12z"/></svg>
+      </label>
+    
+  
+</form>
+      
+    
+    
+      <script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+    
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog">
+  <label class="md-search__overlay" for="__search"></label>
+  <div class="md-search__inner" role="search">
+    <form class="md-search__form" name="search">
+      <input type="text" class="md-search__input" name="query" aria-label="Search" placeholder="Search" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+      <label class="md-search__icon md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+      </label>
+      <nav class="md-search__options" aria-label="Search">
+        
+        <button type="reset" class="md-search__icon md-icon" title="Clear" aria-label="Clear" tabindex="-1">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+        </button>
+      </nav>
+      
+    </form>
+    <div class="md-search__output">
+      <div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+        <div class="md-search-result" data-md-component="search-result">
+          <div class="md-search-result__meta">
+            Initializing search
+          </div>
+          <ol class="md-search-result__list" role="presentation"></ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+      
+    
+    
+      <div class="md-header__source">
+        <a href="https://github.com/inference4j/inference4j" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    inference4j/inference4j
+  </div>
+</a>
+      </div>
+    
+  </nav>
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+          
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+                
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+
+<nav class="md-nav md-nav--primary" aria-label="Navigation" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href="." title="inference4j" class="md-nav__button md-logo" aria-label="inference4j" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    inference4j
+  </label>
+  
+    <div class="md-nav__source">
+      <a href="https://github.com/inference4j/inference4j" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    inference4j/inference4j
+  </div>
+</a>
+    </div>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+      
+      
+        
+      
+      
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Home
+  
+
+    
+  </span>
+  
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
+      <a href="." class="md-nav__link md-nav__link--active">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Home
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+      
+        
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#see-it-in-action" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        See it in action
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="See it in action">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#structured-decision-models" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Structured Decision Models
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#zero-shot-pii-detection-redaction" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Zero-Shot PII Detection &amp; Redaction
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#prompt-injection-guardrails" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Prompt-Injection Guardrails
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#text-to-sql" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Text-to-SQL
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#detect-segment" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Detect &amp; Segment
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#pose-estimation-joint-angles" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Pose Estimation &amp; Joint Angles
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#handwriting-ocr" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Handwriting OCR
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#monocular-depth-estimation" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Monocular Depth Estimation
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#speech-to-text-punctuation" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Speech-to-Text + Punctuation
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#text-to-speech" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Text-to-Speech
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#voice-activity-detection" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Voice Activity Detection
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#works-with-your-stack" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Works with your stack
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#why-inference4j" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Why inference4j?
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_2" >
+        
+          
+          <label class="md-nav__link" for="__nav_2" id="__nav_2_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Getting Started
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_2_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_2">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Getting Started
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="getting-started/installation/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Installation
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="getting-started/quickstart/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Quick Start
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="getting-started/how-it-works/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    How It Works
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3" >
+        
+          
+          <label class="md-nav__link" for="__nav_3" id="__nav_3_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Use Cases
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_3_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_3">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Use Cases
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="use-cases/sentiment-analysis/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Sentiment Analysis
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="use-cases/guardrails/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Prompt-Injection Detection
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="use-cases/zero-shot-text-classification/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Zero-Shot Text Classification
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="use-cases/decision-models/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Decision Models
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="use-cases/named-entity-recognition/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Named Entity Recognition
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="use-cases/zero-shot-ner/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Zero-Shot Named Entity Recognition
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="use-cases/semantic-search/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Semantic Search
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="use-cases/image-classification/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Image Classification
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="use-cases/object-detection/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Object Detection
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="use-cases/pose-detection/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Pose Detection
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="use-cases/speech-to-text/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Speech-to-Text
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="use-cases/punctuation-and-casing/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Punctuation & Casing
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="use-cases/voice-activity-detection/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Voice Activity Detection
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="use-cases/text-to-speech/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Text-to-Speech
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="use-cases/text-detection/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Text Detection
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="use-cases/ocr/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    OCR
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="use-cases/depth-estimation/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Depth Estimation
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="use-cases/image-segmentation/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Image Segmentation
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="use-cases/visual-search/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Visual Search
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="use-cases/summarization/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Summarization
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="use-cases/translation/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Translation
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="use-cases/grammar-correction/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Grammar Correction
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="use-cases/text-to-sql/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Text-to-SQL
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4" >
+        
+          
+          <label class="md-nav__link" for="__nav_4" id="__nav_4_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Generative AI
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_4_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_4">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Generative AI
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="generative-ai/introduction/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Introduction
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="generative-ai/chat-templates/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Chat Templates
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+      
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4_3" >
+        
+          
+          <label class="md-nav__link" for="__nav_4_3" id="__nav_4_3_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Native Generation
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_4_3_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_4_3">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Native Generation
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="generative-ai/native-text-generation/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Text Generation
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4_4" >
+        
+          
+          <label class="md-nav__link" for="__nav_4_4" id="__nav_4_4_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    onnxruntime-genai
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_4_4_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_4_4">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    onnxruntime-genai
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="generative-ai/text-generation/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Text Generation
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="generative-ai/vision-language/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Vision-Language
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="generative-ai/whisper/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Whisper Speech-to-Text
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5" >
+        
+          
+          <label class="md-nav__link" for="__nav_5" id="__nav_5_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Guides
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_5_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_5">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Guides
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="guides/tokenizers/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Tokenizers
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="guides/model-loading/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Model Loading
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="guides/hardware-acceleration/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Hardware Acceleration
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="guides/spring-boot/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Spring Boot
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="guides/quarkus/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Quarkus
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="guides/micronaut/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Micronaut
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5_7" >
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="guides/langchain4j/" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    LangChain4j
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_5_7" id="__nav_5_7_label" tabindex="0">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_5_7_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_5_7">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    LangChain4j
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="guides/langchain4j/embeddings/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Embedding Model
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="guides/langchain4j/reranking/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Reranking
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="guides/langchain4j/decision-model/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Decision Model
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="guides/langchain4j/ocr-parser/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    OCR Document Parser
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="guides/langchain4j/audio-parser/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Audio Document Parser
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="guides/langchain4j/pii-redaction/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    PII Redaction
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="guides/langchain4j/prompt-injection-guardrail/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Prompt-Injection Guardrail
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="guides/langchain4j/chat-model/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Chat Model
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="guides/langchain4j/rag-pipeline/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    RAG Pipelines
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6" >
+        
+          
+          <label class="md-nav__link" for="__nav_6" id="__nav_6_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Reference
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_6_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_6">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Reference
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="reference/supported-models/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Supported Models
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="reference/configuration/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Configuration
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="reference/api-overview/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    API Overview
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="reference/clip-encoders/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    CLIP Encoders
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_7" >
+        
+          
+          <label class="md-nav__link" for="__nav_7" id="__nav_7_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Contributing
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_7_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_7">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Contributing
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="contributing/adding-a-wrapper/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Adding a Wrapper
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="roadmap/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Roadmap
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+                
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" hidden>
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#see-it-in-action" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        See it in action
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="See it in action">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#structured-decision-models" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Structured Decision Models
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#zero-shot-pii-detection-redaction" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Zero-Shot PII Detection &amp; Redaction
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#prompt-injection-guardrails" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Prompt-Injection Guardrails
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#text-to-sql" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Text-to-SQL
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#detect-segment" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Detect &amp; Segment
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#pose-estimation-joint-angles" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Pose Estimation &amp; Joint Angles
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#handwriting-ocr" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Handwriting OCR
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#monocular-depth-estimation" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Monocular Depth Estimation
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#speech-to-text-punctuation" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Speech-to-Text + Punctuation
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#text-to-speech" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Text-to-Speech
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#voice-activity-detection" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Voice Activity Detection
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#works-with-your-stack" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Works with your stack
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#why-inference4j" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Why inference4j?
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+              <article class="md-content__inner md-typeset">
+                
+                  
+  
+
+
+
+  
+  
+
+
+<div class="i4j-hero">
+<p><span class="i4j-hero__eyebrow">Local AI for Java · Zero Python</span></p>
+<h1 id="run-ai-models-in-java-three-lines-of-code">Run AI models in Java. Three lines of code.<a class="headerlink" href="#run-ai-models-in-java-three-lines-of-code" title="Permanent link">&para;</a></h1>
+<p class="i4j-hero__lead">Type-safe, inference-only wrappers built on ONNX Runtime. Pass a <code>String</code>, <code>BufferedImage</code>, or <code>Path</code> — get Java objects back. No API keys, no network calls, no Python sidecar.</p>
+<div class="i4j-hero__actions">
+<p><a class="md-button md-button--primary" href="getting-started/installation/">Get started</a>
+<a class="md-button" href="https://showcase.inference4j.dev/">Try Live Showcase ↗</a>
+<a class="md-button" href="reference/supported-models/">Supported models</a></p>
+</div>
+<p class="i4j-hero__note">Live showcase note: the first request per model warms up on CPU in a few seconds; subsequent runs are instant.</p>
+<div class="i4j-badges">
+<span class="i4j-badge">Java 17+</span>
+<span class="i4j-badge">ONNX Runtime 1.32</span>
+<span class="i4j-badge">Spring Boot 4</span>
+<span class="i4j-badge">Quarkus Native</span>
+<span class="i4j-badge">Micronaut 4</span>
+<span class="i4j-badge">LangChain4j</span>
+<span class="i4j-badge">Apache 2.0</span>
+</div>
+</div>
+<h2 id="see-it-in-action">See it in action<a class="headerlink" href="#see-it-in-action" title="Permanent link">&para;</a></h2>
+<p>This is a small sample of what <code>inference4j</code> runs locally on CPU — explore <strong>27+ models</strong> across the
+<a href="use-cases/sentiment-analysis/">use-case guides</a> and <a href="reference/supported-models/">supported models reference</a>.
+Click any screenshot to zoom.</p>
+<div class="i4j-player" data-i4j-player="data-i4j-player" tabindex="0">
+<div class="i4j-player__bar">
+<div aria-label="Demo categories" class="i4j-tabs" role="tablist">
+<button type="button" id="i4j-tab-nlp" class="i4j-tab is-active" role="tab" aria-selected="true" aria-controls="i4j-panel-nlp" data-i4j-tab="nlp">NLP <span class="i4j-tab__count">(4)</span></button>
+<button type="button" id="i4j-tab-vision" class="i4j-tab" role="tab" aria-selected="false" aria-controls="i4j-panel-vision" data-i4j-tab="vision">Vision <span class="i4j-tab__count">(4)</span></button>
+<button type="button" id="i4j-tab-audio" class="i4j-tab" role="tab" aria-selected="false" aria-controls="i4j-panel-audio" data-i4j-tab="audio">Audio <span class="i4j-tab__count">(3)</span></button>
+</div>
+<span class="i4j-player__hint">Use tabs, arrows, or ← / → keys · click image to zoom</span>
+</div>
+<!-- ───────── NLP ───────── -->
+<div aria-labelledby="i4j-tab-nlp" class="i4j-panel is-active" data-i4j-panel="nlp" id="i4j-panel-nlp" role="tabpanel">
+<div class="i4j-slide-nav">
+<div class="i4j-dots">
+<button type="button" class="i4j-dot is-active" data-i4j-dot>Decision Model</button>
+<button type="button" class="i4j-dot" data-i4j-dot>PII Redaction</button>
+<button type="button" class="i4j-dot" data-i4j-dot>Prompt Guardrail</button>
+<button type="button" class="i4j-dot" data-i4j-dot>Text-to-SQL</button>
+</div>
+<div class="i4j-arrows">
+<button type="button" class="i4j-arrow" data-i4j-prev aria-label="Previous slide">&larr;</button>
+<span class="i4j-counter" data-i4j-counter>1 / 4</span>
+<button type="button" class="i4j-arrow" data-i4j-next aria-label="Next slide">&rarr;</button>
+</div>
+</div>
+<div class="i4j-slide is-active" data-i4j-slide="data-i4j-slide">
+<div class="i4j-slide__media">
+<button type="button" class="i4j-slide__img-btn" data-caption="Decision Model — GLiClass v4 Edge evaluating 3 typed questions in 220 ms">
+<img src="assets/images/player/nlp-decision.webp" alt="Decision Model evaluating Choice, Yes/No, and Scale questions with calibrated probabilities" loading="eager">
+</button>
+</div>
+<div class="i4j-slide__body">
+<div class="i4j-slide__meta">
+<h3 id="structured-decision-models">Structured Decision Models<a class="headerlink" href="#structured-decision-models" title="Permanent link">&para;</a></h3>
+<p>Replace brittle LLM routing prompts with calibrated <strong>Choice</strong>, <strong>Yes / No</strong>, and <strong>Scale</strong> answers evaluated locally via GLiClass v4 Edge.</p>
+<div class="i4j-highlights">
+<span class="i4j-pill">GLiClass v4 Edge</span>
+<span class="i4j-pill">~220 ms CPU</span>
+<span class="i4j-pill">Apache-2.0</span>
+</div>
+<div class="i4j-slide__links">
+<p><a href="use-cases/decision-models/">Decision guide →</a>
+<a href="https://showcase.inference4j.dev/decision.html">Try live ↗</a></p>
+</div>
+</div>
+<div class="i4j-slide__code">
+<div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="k">try</span><span class="w"> </span><span class="p">(</span><span class="kd">var</span><span class="w"> </span><span class="n">model</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">GliclassDecisionModel</span><span class="p">.</span><span class="na">builder</span><span class="p">().</span><span class="na">build</span><span class="p">())</span><span class="w"> </span><span class="p">{</span>
+<a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a><span class="w">    </span><span class="n">ChoiceAnswer</span><span class="w"> </span><span class="n">team</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">model</span><span class="p">.</span><span class="na">decide</span><span class="p">(</span><span class="n">ticket</span><span class="p">,</span>
+<a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a><span class="w">        </span><span class="n">ChoiceQuestion</span><span class="p">.</span><span class="na">of</span><span class="p">(</span><span class="s">"Which team should own this?"</span><span class="p">,</span>
+<a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a><span class="w">            </span><span class="s">"engineering"</span><span class="p">,</span><span class="w"> </span><span class="s">"billing"</span><span class="p">,</span><span class="w"> </span><span class="s">"account"</span><span class="p">,</span><span class="w"> </span><span class="s">"security"</span><span class="p">));</span>
+<a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a><span class="w">    </span><span class="c1">// engineering (98.5%)</span>
+<a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a><span class="p">}</span>
+</code></pre></div>
+</div>
+</div>
+</div>
+<div class="i4j-slide" data-i4j-slide="data-i4j-slide" hidden="hidden">
+<div class="i4j-slide__media">
+<button type="button" class="i4j-slide__img-btn" data-caption="PII Detection & Redaction — GLiNER PII finding 5 entity types in 15 ms">
+<img src="assets/images/player/nlp-pii.webp" alt="PII detection highlighting names, emails, phone numbers, credit cards, and addresses" loading="lazy">
+</button>
+</div>
+<div class="i4j-slide__body">
+<div class="i4j-slide__meta">
+<h3 id="zero-shot-pii-detection-redaction">Zero-Shot PII Detection &amp; Redaction<a class="headerlink" href="#zero-shot-pii-detection-redaction" title="Permanent link">&para;</a></h3>
+<p>Scrub names, emails, phone numbers, card numbers, and custom entity types in-process before text ever leaves your JVM.</p>
+<div class="i4j-highlights">
+<span class="i4j-pill">GLiNER PII</span>
+<span class="i4j-pill">15 ms CPU</span>
+<span class="i4j-pill">LangChain4j Ready</span>
+</div>
+<div class="i4j-slide__links">
+<p><a href="use-cases/zero-shot-ner/">Zero-shot NER guide →</a>
+<a href="https://showcase.inference4j.dev/pii.html">Try live ↗</a></p>
+</div>
+</div>
+<div class="i4j-slide__code">
+<div class="highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="k">try</span><span class="w"> </span><span class="p">(</span><span class="kd">var</span><span class="w"> </span><span class="n">ner</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">GlinerEntityRecognizer</span><span class="p">.</span><span class="na">builder</span><span class="p">().</span><span class="na">build</span><span class="p">())</span><span class="w"> </span><span class="p">{</span>
+<a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a><span class="w">    </span><span class="n">List</span><span class="o">&lt;</span><span class="n">NamedEntity</span><span class="o">&gt;</span><span class="w"> </span><span class="n">entities</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">ner</span><span class="p">.</span><span class="na">recognize</span><span class="p">(</span>
+<a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a><span class="w">        </span><span class="s">"Alice Johnson paid INV-2024-0042 to Acme Corp."</span><span class="p">,</span>
+<a id="__codelineno-1-4" name="__codelineno-1-4" href="#__codelineno-1-4"></a><span class="w">        </span><span class="n">List</span><span class="p">.</span><span class="na">of</span><span class="p">(</span><span class="s">"person"</span><span class="p">,</span><span class="w"> </span><span class="s">"organization"</span><span class="p">,</span><span class="w"> </span><span class="s">"invoice id"</span><span class="p">));</span>
+<a id="__codelineno-1-5" name="__codelineno-1-5" href="#__codelineno-1-5"></a><span class="w">    </span><span class="c1">// Alice Johnson (person), Acme Corp (organization), ...</span>
+<a id="__codelineno-1-6" name="__codelineno-1-6" href="#__codelineno-1-6"></a><span class="p">}</span>
+</code></pre></div>
+</div>
+</div>
+</div>
+<div class="i4j-slide" data-i4j-slide="data-i4j-slide" hidden="hidden">
+<div class="i4j-slide__media">
+<button type="button" class="i4j-slide__img-btn" data-caption="Prompt-Injection Guardrail — catching hidden document instructions in 15 ms">
+<img src="assets/images/player/nlp-guardrail.webp" alt="Prompt injection detector flagging an indirect injection hidden in a quarterly report" loading="lazy">
+</button>
+</div>
+<div class="i4j-slide__body">
+<div class="i4j-slide__meta">
+<h3 id="prompt-injection-guardrails">Prompt-Injection Guardrails<a class="headerlink" href="#prompt-injection-guardrails" title="Permanent link">&para;</a></h3>
+<p>Screen user prompts and retrieved RAG documents for hidden jailbreaks or override instructions before they reach your LLM.</p>
+<div class="i4j-highlights">
+<span class="i4j-pill">DeBERTa-v3</span>
+<span class="i4j-pill">15 ms CPU</span>
+<span class="i4j-pill">Zero Egress</span>
+</div>
+<div class="i4j-slide__links">
+<p><a href="use-cases/guardrails/">Guardrails guide →</a>
+<a href="https://showcase.inference4j.dev/prompt-injection.html">Try live ↗</a></p>
+</div>
+</div>
+<div class="i4j-slide__code">
+<div class="highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="k">try</span><span class="w"> </span><span class="p">(</span><span class="kd">var</span><span class="w"> </span><span class="n">guard</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">DebertaPromptInjectionDetector</span><span class="p">.</span><span class="na">builder</span><span class="p">().</span><span class="na">build</span><span class="p">())</span><span class="w"> </span><span class="p">{</span>
+<a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a><span class="w">    </span><span class="n">InjectionCheck</span><span class="w"> </span><span class="n">check</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">guard</span><span class="p">.</span><span class="na">check</span><span class="p">(</span><span class="n">userInput</span><span class="p">);</span>
+<a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a><span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">check</span><span class="p">.</span><span class="na">isInjection</span><span class="p">())</span><span class="w"> </span><span class="p">{</span>
+<a id="__codelineno-2-4" name="__codelineno-2-4" href="#__codelineno-2-4"></a><span class="w">        </span><span class="k">throw</span><span class="w"> </span><span class="k">new</span><span class="w"> </span><span class="n">SecurityException</span><span class="p">(</span><span class="s">"Prompt injection blocked"</span><span class="p">);</span>
+<a id="__codelineno-2-5" name="__codelineno-2-5" href="#__codelineno-2-5"></a><span class="w">    </span><span class="p">}</span>
+<a id="__codelineno-2-6" name="__codelineno-2-6" href="#__codelineno-2-6"></a><span class="p">}</span>
+</code></pre></div>
+</div>
+</div>
+</div>
+<div class="i4j-slide" data-i4j-slide="data-i4j-slide" hidden="hidden">
+<div class="i4j-slide__media">
+<button type="button" class="i4j-slide__img-btn" data-caption="Text-to-SQL — T5-large generating and executing SQL live against H2">
+<img src="assets/images/player/nlp-text2sql.webp" alt="Text to SQL generating a GROUP BY query and executing it against the Chinook database" loading="lazy">
+</button>
+</div>
+<div class="i4j-slide__body">
+<div class="i4j-slide__meta">
+<h3 id="text-to-sql">Text-to-SQL<a class="headerlink" href="#text-to-sql" title="Permanent link">&para;</a></h3>
+<p>Translate natural-language questions directly into SQL against your database schema — streaming tokens at 40+ tok/s on CPU.</p>
+<div class="i4j-highlights">
+<span class="i4j-pill">T5-large</span>
+<span class="i4j-pill">0.7 s CPU</span>
+<span class="i4j-pill">Streaming</span>
+</div>
+<div class="i4j-slide__links">
+<p><a href="use-cases/text-to-sql/">Text-to-SQL guide →</a>
+<a href="https://showcase.inference4j.dev/text2sql.html">Try live ↗</a></p>
+</div>
+</div>
+<div class="i4j-slide__code">
+<div class="highlight"><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="k">try</span><span class="w"> </span><span class="p">(</span><span class="kd">var</span><span class="w"> </span><span class="n">sqlGen</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">T5SqlGenerator</span><span class="p">.</span><span class="na">t5LargeSpider</span><span class="p">().</span><span class="na">build</span><span class="p">())</span><span class="w"> </span><span class="p">{</span>
+<a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a><span class="w">    </span><span class="n">String</span><span class="w"> </span><span class="n">sql</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">sqlGen</span><span class="p">.</span><span class="na">generateSql</span><span class="p">(</span>
+<a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a><span class="w">        </span><span class="s">"List the top 5 artists by number of albums"</span><span class="p">,</span>
+<a id="__codelineno-3-4" name="__codelineno-3-4" href="#__codelineno-3-4"></a><span class="w">        </span><span class="n">spiderSchema</span><span class="p">);</span>
+<a id="__codelineno-3-5" name="__codelineno-3-5" href="#__codelineno-3-5"></a><span class="p">}</span>
+</code></pre></div>
+</div>
+</div>
+</div>
+</div>
+<!-- ───────── Vision ───────── -->
+<div aria-labelledby="i4j-tab-vision" class="i4j-panel" data-i4j-panel="vision" hidden="hidden" id="i4j-panel-vision" role="tabpanel">
+<div class="i4j-slide-nav">
+<div class="i4j-dots">
+<button type="button" class="i4j-dot is-active" data-i4j-dot>Detect &amp; Segment</button>
+<button type="button" class="i4j-dot" data-i4j-dot>Pose Estimation</button>
+<button type="button" class="i4j-dot" data-i4j-dot>Handwriting OCR</button>
+<button type="button" class="i4j-dot" data-i4j-dot>Depth Estimation</button>
+</div>
+<div class="i4j-arrows">
+<button type="button" class="i4j-arrow" data-i4j-prev aria-label="Previous slide">&larr;</button>
+<span class="i4j-counter" data-i4j-counter>1 / 4</span>
+<button type="button" class="i4j-arrow" data-i4j-next aria-label="Next slide">&rarr;</button>
+</div>
+</div>
+<div class="i4j-slide is-active" data-i4j-slide="data-i4j-slide">
+<div class="i4j-slide__media">
+<button type="button" class="i4j-slide__img-btn" data-caption="Detect & Segment — D-FINE finds objects, SAM 2.1 cuts out pixel-exact masks">
+<img src="assets/images/player/vision-detect-segment.webp" alt="D-FINE object detection paired with SAM 2.1 pixel masks and transparent cutouts of a dog and cat" loading="lazy">
+</button>
+</div>
+<div class="i4j-slide__body">
+<div class="i4j-slide__meta">
+<h3 id="detect-segment">Detect &amp; Segment<a class="headerlink" href="#detect-segment" title="Permanent link">&para;</a></h3>
+<p>Chain D-FINE object detection into SAM 2.1 box prompts to produce exact masks and transparent PNG cutouts in one pipeline.</p>
+<div class="i4j-highlights">
+<span class="i4j-pill">D-FINE + SAM 2.1</span>
+<span class="i4j-pill">94 ms Detect</span>
+<span class="i4j-pill">Exact Cutouts</span>
+</div>
+<div class="i4j-slide__links">
+<p><a href="use-cases/image-segmentation/">Segmentation guide →</a>
+<a href="https://showcase.inference4j.dev/detect-and-segment.html">Try live ↗</a></p>
+</div>
+</div>
+<div class="i4j-slide__code">
+<div class="highlight"><pre><span></span><code><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a><span class="n">ImageFeatures</span><span class="w"> </span><span class="n">features</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">sam</span><span class="p">.</span><span class="na">encode</span><span class="p">(</span><span class="n">image</span><span class="p">);</span>
+<a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="n">Detection</span><span class="w"> </span><span class="n">d</span><span class="w"> </span><span class="p">:</span><span class="w"> </span><span class="n">detector</span><span class="p">.</span><span class="na">detect</span><span class="p">(</span><span class="n">image</span><span class="p">))</span><span class="w"> </span><span class="p">{</span>
+<a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a><span class="w">    </span><span class="n">SegmentationMask</span><span class="w"> </span><span class="n">mask</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">sam</span><span class="p">.</span><span class="na">segment</span><span class="p">(</span><span class="n">features</span><span class="p">,</span><span class="w"> </span><span class="n">Prompt</span><span class="p">.</span><span class="na">box</span><span class="p">(</span><span class="n">d</span><span class="p">.</span><span class="na">box</span><span class="p">()));</span>
+<a id="__codelineno-4-4" name="__codelineno-4-4" href="#__codelineno-4-4"></a><span class="w">    </span><span class="n">BufferedImage</span><span class="w"> </span><span class="n">cutout</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">mask</span><span class="p">.</span><span class="na">applyTo</span><span class="p">(</span><span class="n">image</span><span class="p">);</span>
+<a id="__codelineno-4-5" name="__codelineno-4-5" href="#__codelineno-4-5"></a><span class="p">}</span>
+</code></pre></div>
+</div>
+</div>
+</div>
+<div class="i4j-slide" data-i4j-slide="data-i4j-slide" hidden="hidden">
+<div class="i4j-slide__media">
+<button type="button" class="i4j-slide__img-btn" data-caption="Pose Detection — RTMO-s 17-keypoint skeletons and joint angles in 53 ms">
+<img src="assets/images/player/vision-pose.webp" alt="RTMO-s pose estimation on taekwondo athletes with skeleton overlays and joint angles" loading="lazy">
+</button>
+</div>
+<div class="i4j-slide__body">
+<div class="i4j-slide__meta">
+<h3 id="pose-estimation-joint-angles">Pose Estimation &amp; Joint Angles<a class="headerlink" href="#pose-estimation-joint-angles" title="Permanent link">&para;</a></h3>
+<p>Detect every person in a frame with 17 COCO body keypoints and measure real-time elbow, shoulder, hip, and knee angles.</p>
+<div class="i4j-highlights">
+<span class="i4j-pill">RTMO-s</span>
+<span class="i4j-pill">53 ms CPU</span>
+<span class="i4j-pill">Apache-2.0</span>
+</div>
+<div class="i4j-slide__links">
+<p><a href="use-cases/pose-detection/">Pose guide →</a>
+<a href="https://showcase.inference4j.dev/pose-detection.html">Try live ↗</a></p>
+</div>
+</div>
+<div class="i4j-slide__code">
+<div class="highlight"><pre><span></span><code><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a><span class="k">try</span><span class="w"> </span><span class="p">(</span><span class="n">PoseDetector</span><span class="w"> </span><span class="n">detector</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">RtmoPoseDetector</span><span class="p">.</span><span class="na">builder</span><span class="p">().</span><span class="na">build</span><span class="p">())</span><span class="w"> </span><span class="p">{</span>
+<a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a><span class="w">    </span><span class="n">List</span><span class="o">&lt;</span><span class="n">Pose</span><span class="o">&gt;</span><span class="w"> </span><span class="n">poses</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">detector</span><span class="p">.</span><span class="na">detect</span><span class="p">(</span><span class="n">Path</span><span class="p">.</span><span class="na">of</span><span class="p">(</span><span class="s">"sparring.jpg"</span><span class="p">));</span>
+<a id="__codelineno-5-3" name="__codelineno-5-3" href="#__codelineno-5-3"></a><span class="w">    </span><span class="n">Keypoint</span><span class="w"> </span><span class="n">wrist</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">poses</span><span class="p">.</span><span class="na">get</span><span class="p">(</span><span class="mi">0</span><span class="p">).</span><span class="na">keypoint</span><span class="p">(</span><span class="n">CocoJoint</span><span class="p">.</span><span class="na">LEFT_WRIST</span><span class="p">);</span>
+<a id="__codelineno-5-4" name="__codelineno-5-4" href="#__codelineno-5-4"></a><span class="p">}</span>
+</code></pre></div>
+</div>
+</div>
+</div>
+<div class="i4j-slide" data-i4j-slide="data-i4j-slide" hidden="hidden">
+<div class="i4j-slide__media">
+<button type="button" class="i4j-slide__img-btn" data-caption="Handwriting OCR — PaddleOCR line detection paired with TrOCR base">
+<img src="assets/images/player/vision-handwriting-ocr.webp" alt="Handwritten notebook page detected and transcribed line by line with TrOCR" loading="lazy">
+</button>
+</div>
+<div class="i4j-slide__body">
+<div class="i4j-slide__meta">
+<h3 id="handwriting-ocr">Handwriting OCR<a class="headerlink" href="#handwriting-ocr" title="Permanent link">&para;</a></h3>
+<p>Swap the recognizer in <code>OcrPipeline</code> to Microsoft TrOCR to transcribe cursive handwritten notes line by line.</p>
+<div class="i4j-highlights">
+<span class="i4j-pill">TrOCR</span>
+<span class="i4j-pill">Pluggable Pipeline</span>
+<span class="i4j-pill">25 Lines Read</span>
+</div>
+<div class="i4j-slide__links">
+<p><a href="use-cases/ocr/">OCR guide →</a>
+<a href="https://showcase.inference4j.dev/ocr.html">Try live ↗</a></p>
+</div>
+</div>
+<div class="i4j-slide__code">
+<div class="highlight"><pre><span></span><code><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a><span class="k">try</span><span class="w"> </span><span class="p">(</span><span class="kd">var</span><span class="w"> </span><span class="n">ocr</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">OcrPipeline</span><span class="p">.</span><span class="na">builder</span><span class="p">()</span>
+<a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a><span class="w">        </span><span class="p">.</span><span class="na">recognizer</span><span class="p">(</span><span class="n">TrOcrRecognizer</span><span class="p">.</span><span class="na">smallHandwritten</span><span class="p">().</span><span class="na">build</span><span class="p">())</span>
+<a id="__codelineno-6-3" name="__codelineno-6-3" href="#__codelineno-6-3"></a><span class="w">        </span><span class="p">.</span><span class="na">build</span><span class="p">())</span><span class="w"> </span><span class="p">{</span>
+<a id="__codelineno-6-4" name="__codelineno-6-4" href="#__codelineno-6-4"></a><span class="w">    </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="n">TextLine</span><span class="w"> </span><span class="n">line</span><span class="w"> </span><span class="p">:</span><span class="w"> </span><span class="n">ocr</span><span class="p">.</span><span class="na">read</span><span class="p">(</span><span class="n">Path</span><span class="p">.</span><span class="na">of</span><span class="p">(</span><span class="s">"notes.jpg"</span><span class="p">)))</span><span class="w"> </span><span class="p">{</span>
+<a id="__codelineno-6-5" name="__codelineno-6-5" href="#__codelineno-6-5"></a><span class="w">        </span><span class="n">System</span><span class="p">.</span><span class="na">out</span><span class="p">.</span><span class="na">println</span><span class="p">(</span><span class="n">line</span><span class="p">.</span><span class="na">text</span><span class="p">());</span>
+<a id="__codelineno-6-6" name="__codelineno-6-6" href="#__codelineno-6-6"></a><span class="w">    </span><span class="p">}</span>
+<a id="__codelineno-6-7" name="__codelineno-6-7" href="#__codelineno-6-7"></a><span class="p">}</span>
+</code></pre></div>
+</div>
+</div>
+</div>
+<div class="i4j-slide" data-i4j-slide="data-i4j-slide" hidden="hidden">
+<div class="i4j-slide__media">
+<button type="button" class="i4j-slide__img-btn" data-caption="Depth Estimation — Depth Anything V2 monocular depth map from a single photo">
+<img src="assets/images/player/vision-depth.webp" alt="Street crosswalk photo alongside its Turbo-colored relative depth map" loading="lazy">
+</button>
+</div>
+<div class="i4j-slide__body">
+<div class="i4j-slide__meta">
+<h3 id="monocular-depth-estimation">Monocular Depth Estimation<a class="headerlink" href="#monocular-depth-estimation" title="Permanent link">&para;</a></h3>
+<p>Estimate per-pixel relative depth from a single RGB photo using Depth Anything V2 — no stereo camera or LiDAR required.</p>
+<div class="i4j-highlights">
+<span class="i4j-pill">Depth Anything V2</span>
+<span class="i4j-pill">Single Photo</span>
+<span class="i4j-pill">Turbo Colormap</span>
+</div>
+<div class="i4j-slide__links">
+<p><a href="use-cases/depth-estimation/">Depth guide →</a>
+<a href="https://showcase.inference4j.dev/depth-estimation.html">Try live ↗</a></p>
+</div>
+</div>
+<div class="i4j-slide__code">
+<div class="highlight"><pre><span></span><code><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a><span class="k">try</span><span class="w"> </span><span class="p">(</span><span class="kd">var</span><span class="w"> </span><span class="n">estimator</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">DepthAnythingEstimator</span><span class="p">.</span><span class="na">builder</span><span class="p">().</span><span class="na">build</span><span class="p">())</span><span class="w"> </span><span class="p">{</span>
+<a id="__codelineno-7-2" name="__codelineno-7-2" href="#__codelineno-7-2"></a><span class="w">    </span><span class="n">DepthMap</span><span class="w"> </span><span class="n">depth</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">estimator</span><span class="p">.</span><span class="na">estimate</span><span class="p">(</span><span class="n">Path</span><span class="p">.</span><span class="na">of</span><span class="p">(</span><span class="s">"traffic.jpg"</span><span class="p">));</span>
+<a id="__codelineno-7-3" name="__codelineno-7-3" href="#__codelineno-7-3"></a><span class="p">}</span>
+</code></pre></div>
+</div>
+</div>
+</div>
+</div>
+<!-- ───────── Audio ───────── -->
+<div aria-labelledby="i4j-tab-audio" class="i4j-panel" data-i4j-panel="audio" hidden="hidden" id="i4j-panel-audio" role="tabpanel">
+<div class="i4j-slide-nav">
+<div class="i4j-dots">
+<button type="button" class="i4j-dot is-active" data-i4j-dot>Speech-to-Text</button>
+<button type="button" class="i4j-dot" data-i4j-dot>Text-to-Speech</button>
+<button type="button" class="i4j-dot" data-i4j-dot>Voice Activity</button>
+</div>
+<div class="i4j-arrows">
+<button type="button" class="i4j-arrow" data-i4j-prev aria-label="Previous slide">&larr;</button>
+<span class="i4j-counter" data-i4j-counter>1 / 3</span>
+<button type="button" class="i4j-arrow" data-i4j-next aria-label="Next slide">&rarr;</button>
+</div>
+</div>
+<div class="i4j-slide is-active" data-i4j-slide="data-i4j-slide">
+<div class="i4j-slide__media">
+<button type="button" class="i4j-slide__img-btn" data-caption="Speech-to-Text — Wav2Vec2 + punctuation & casing in 129 ms">
+<img src="assets/images/player/audio-stt.webp" alt="Punctuated SpeechRecognizer output compared against raw uppercase Wav2Vec2 output" loading="lazy">
+</button>
+</div>
+<div class="i4j-slide__body">
+<div class="i4j-slide__meta">
+<h3 id="speech-to-text-punctuation">Speech-to-Text + Punctuation<a class="headerlink" href="#speech-to-text-punctuation" title="Permanent link">&para;</a></h3>
+<p>Turn raw uppercase Wav2Vec2 output into clean, punctuated, properly cased sentences in <strong>129 ms</strong> — zero <code>javax.sound</code> needed.</p>
+<div class="i4j-highlights">
+<span class="i4j-pill">Wav2Vec2</span>
+<span class="i4j-pill">129 ms CPU</span>
+<span class="i4j-pill">Pure-Java WAV</span>
+</div>
+<div class="i4j-slide__links">
+<p><a href="use-cases/speech-to-text/">Speech-to-Text guide →</a>
+<a href="https://showcase.inference4j.dev/speech-to-text.html">Try live ↗</a></p>
+</div>
+</div>
+<div class="i4j-slide__code">
+<div class="highlight"><pre><span></span><code><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a><span class="k">try</span><span class="w"> </span><span class="p">(</span><span class="n">SpeechRecognizer</span><span class="w"> </span><span class="n">stt</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">new</span><span class="w"> </span><span class="n">PunctuatedSpeechRecognizer</span><span class="p">(</span>
+<a id="__codelineno-8-2" name="__codelineno-8-2" href="#__codelineno-8-2"></a><span class="w">        </span><span class="n">Wav2Vec2Recognizer</span><span class="p">.</span><span class="na">builder</span><span class="p">().</span><span class="na">build</span><span class="p">(),</span>
+<a id="__codelineno-8-3" name="__codelineno-8-3" href="#__codelineno-8-3"></a><span class="w">        </span><span class="n">PunctCapSegModel</span><span class="p">.</span><span class="na">builder</span><span class="p">().</span><span class="na">stride</span><span class="p">(</span><span class="mi">64</span><span class="p">).</span><span class="na">build</span><span class="p">()))</span><span class="w"> </span><span class="p">{</span>
+<a id="__codelineno-8-4" name="__codelineno-8-4" href="#__codelineno-8-4"></a><span class="w">    </span><span class="n">String</span><span class="w"> </span><span class="n">text</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">stt</span><span class="p">.</span><span class="na">transcribe</span><span class="p">(</span><span class="n">Path</span><span class="p">.</span><span class="na">of</span><span class="p">(</span><span class="s">"speech.wav"</span><span class="p">)).</span><span class="na">text</span><span class="p">();</span>
+<a id="__codelineno-8-5" name="__codelineno-8-5" href="#__codelineno-8-5"></a><span class="p">}</span>
+</code></pre></div>
+</div>
+</div>
+</div>
+<div class="i4j-slide" data-i4j-slide="data-i4j-slide" hidden="hidden">
+<div class="i4j-slide__media">
+<button type="button" class="i4j-slide__img-btn" data-caption="Text-to-Speech — Kokoro 82M generating 7.0 s of speech in 0.5 s">
+<img src="assets/images/player/audio-tts.webp" alt="Kokoro 82M text-to-speech output showing audio player, phonemes, and 14x realtime synthesis" loading="lazy">
+</button>
+</div>
+<div class="i4j-slide__body">
+<div class="i4j-slide__meta">
+<h3 id="text-to-speech">Text-to-Speech<a class="headerlink" href="#text-to-speech" title="Permanent link">&para;</a></h3>
+<p>Synthesize natural English speech with Kokoro 82M or Kitten TTS 2 nano — <strong>7 seconds of audio in 0.5 s</strong> on CPU, streamed chunk by chunk.</p>
+<div class="i4j-highlights">
+<span class="i4j-pill">Kokoro 82M</span>
+<span class="i4j-pill">14&times; Realtime</span>
+<span class="i4j-pill">Apache-2.0</span>
+</div>
+<div class="i4j-slide__links">
+<p><a href="use-cases/text-to-speech/">TTS guide →</a>
+<a href="https://showcase.inference4j.dev/text-to-speech.html">Try live ↗</a></p>
+</div>
+</div>
+<div class="i4j-slide__code">
+<div class="highlight"><pre><span></span><code><a id="__codelineno-9-1" name="__codelineno-9-1" href="#__codelineno-9-1"></a><span class="k">try</span><span class="w"> </span><span class="p">(</span><span class="n">SpeechSynthesizer</span><span class="w"> </span><span class="n">tts</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">KokoroSynthesizer</span><span class="p">.</span><span class="na">builder</span><span class="p">()</span>
+<a id="__codelineno-9-2" name="__codelineno-9-2" href="#__codelineno-9-2"></a><span class="w">        </span><span class="p">.</span><span class="na">voice</span><span class="p">(</span><span class="s">"af_heart"</span><span class="p">).</span><span class="na">build</span><span class="p">())</span><span class="w"> </span><span class="p">{</span>
+<a id="__codelineno-9-3" name="__codelineno-9-3" href="#__codelineno-9-3"></a><span class="w">    </span><span class="n">AudioData</span><span class="w"> </span><span class="n">audio</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">tts</span><span class="p">.</span><span class="na">synthesize</span><span class="p">(</span><span class="s">"Fast, accurate, private."</span><span class="p">);</span>
+<a id="__codelineno-9-4" name="__codelineno-9-4" href="#__codelineno-9-4"></a><span class="w">    </span><span class="n">AudioWriter</span><span class="p">.</span><span class="na">write</span><span class="p">(</span><span class="n">audio</span><span class="p">,</span><span class="w"> </span><span class="n">Path</span><span class="p">.</span><span class="na">of</span><span class="p">(</span><span class="s">"speech.wav"</span><span class="p">));</span>
+<a id="__codelineno-9-5" name="__codelineno-9-5" href="#__codelineno-9-5"></a><span class="p">}</span>
+</code></pre></div>
+</div>
+</div>
+</div>
+<div class="i4j-slide" data-i4j-slide="data-i4j-slide" hidden="hidden">
+<div class="i4j-slide__media">
+<button type="button" class="i4j-slide__img-btn" data-caption="Voice Activity Detection — Silero VAD isolating 3 speech segments with exact timestamps">
+<img src="assets/images/player/audio-vad.webp" alt="Silero VAD timeline separating speech segments from silence gaps" loading="lazy">
+</button>
+</div>
+<div class="i4j-slide__body">
+<div class="i4j-slide__meta">
+<h3 id="voice-activity-detection">Voice Activity Detection<a class="headerlink" href="#voice-activity-detection" title="Permanent link">&para;</a></h3>
+<p>Segment recordings into speech and silence with a tiny 2.2 MB model before sending clips to transcription or storage.</p>
+<div class="i4j-highlights">
+<span class="i4j-pill">Silero VAD</span>
+<span class="i4j-pill">2.2 MB Model</span>
+<span class="i4j-pill">Native Ready</span>
+</div>
+<div class="i4j-slide__links">
+<p><a href="use-cases/voice-activity-detection/">VAD guide →</a>
+<a href="https://showcase.inference4j.dev/voice-activity.html">Try live ↗</a></p>
+</div>
+</div>
+<div class="i4j-slide__code">
+<div class="highlight"><pre><span></span><code><a id="__codelineno-10-1" name="__codelineno-10-1" href="#__codelineno-10-1"></a><span class="k">try</span><span class="w"> </span><span class="p">(</span><span class="kd">var</span><span class="w"> </span><span class="n">vad</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">SileroVadDetector</span><span class="p">.</span><span class="na">builder</span><span class="p">().</span><span class="na">build</span><span class="p">())</span><span class="w"> </span><span class="p">{</span>
+<a id="__codelineno-10-2" name="__codelineno-10-2" href="#__codelineno-10-2"></a><span class="w">    </span><span class="n">List</span><span class="o">&lt;</span><span class="n">VoiceSegment</span><span class="o">&gt;</span><span class="w"> </span><span class="n">segments</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">vad</span><span class="p">.</span><span class="na">detect</span><span class="p">(</span><span class="n">Path</span><span class="p">.</span><span class="na">of</span><span class="p">(</span><span class="s">"meeting.wav"</span><span class="p">));</span>
+<a id="__codelineno-10-3" name="__codelineno-10-3" href="#__codelineno-10-3"></a><span class="w">    </span><span class="c1">// [VoiceSegment[start=0.50, end=4.56, confidence=0.99], ...]</span>
+<a id="__codelineno-10-4" name="__codelineno-10-4" href="#__codelineno-10-4"></a><span class="p">}</span>
+</code></pre></div>
+</div>
+</div>
+</div>
+</div>
+</div>
+<div id="i4j-lightbox" class="i4j-lightbox" hidden role="dialog" aria-modal="true" aria-label="Screenshot preview">
+  <button type="button" class="i4j-lightbox__close" aria-label="Close preview">&times;</button>
+  <img src="" alt="">
+  <div class="i4j-lightbox__caption"></div>
+</div>
+
+<h2 id="works-with-your-stack">Works with your stack<a class="headerlink" href="#works-with-your-stack" title="Permanent link">&para;</a></h2>
+<p>Drop in the integration for the framework you already run — with lazy bean wiring, health checks, metrics, model cache dashboards, and GraalVM / Mandrel Native Image support.</p>
+<div class="i4j-stack-grid">
+  <a class="i4j-stack-card" href="guides/spring-boot/">
+    <strong>Spring Boot 4</strong>
+    <span>Auto-configuration starter, Actuator health &amp; models endpoint, Micrometer metrics, and built-in dashboard.</span>
+  </a>
+  <a class="i4j-stack-card" href="guides/quarkus/">
+    <strong>Quarkus &amp; Native</strong>
+    <span>Quarkiverse extension on Maven Central with Dev UI, health checks, and sub-second Mandrel native binaries.</span>
+  </a>
+  <a class="i4j-stack-card" href="guides/micronaut/">
+    <strong>Micronaut 4 &amp; Native</strong>
+    <span>Lazy singleton beans, warmup, endpoints, and automatic Linux AWT &amp; HarfBuzz FFM native metadata.</span>
+  </a>
+  <a class="i4j-stack-card" href="guides/langchain4j/">
+    <strong>LangChain4j</strong>
+    <span>In-process <code>EmbeddingModel</code>, <code>ScoringModel</code>, <code>DecisionModel</code>, PII redaction, guardrails, and OCR/audio parsers.</span>
+  </a>
+</div>
+
+<h2 id="why-inference4j">Why inference4j?<a class="headerlink" href="#why-inference4j" title="Permanent link">&para;</a></h2>
+<p>Running an ML model in Java sounds easy — until you hit preprocessing, tokenization, tensor layouts, decoding, and NMS. <code>inference4j</code> encapsulates all of that behind plain Java types and auto-cached ONNX models:</p>
+<div class="i4j-benefits">
+  <div class="i4j-benefit">
+    <strong>No tokenization</strong>
+    <span>WordPiece, BPE, and Unigram tokenizers are built in and configured automatically.</span>
+  </div>
+  <div class="i4j-benefit">
+    <strong>No tensor plumbing</strong>
+    <span>Pass a <code>String</code>, <code>BufferedImage</code>, or <code>Path</code> — get Java records back.</span>
+  </div>
+  <div class="i4j-benefit">
+    <strong>No model setup</strong>
+    <span>Auto-downloaded from Hugging Face and cached locally on first use (offline mode supported).</span>
+  </div>
+  <div class="i4j-benefit">
+    <strong>No Python sidecar</strong>
+    <span>Runs directly inside your JVM or native binary via ONNX Runtime.</span>
+  </div>
+</div>
+
+<pre class="mermaid"><code>%%{init: {'theme': 'base', 'themeVariables': {'fontSize': '18px'}}}%%
+flowchart TD
+    Input["&lt;b&gt;Java Object&lt;/b&gt;&lt;br&gt;String, BufferedImage, Path"]
+
+    subgraph inference4j["inference4j wrapper"]
+        Pre["&lt;b&gt;Preprocess&lt;/b&gt;&lt;br&gt;tokenize text, resize/normalize image, load audio"]
+        Infer["&lt;b&gt;Infer&lt;/b&gt;&lt;br&gt;ONNX Runtime forward pass"]
+        Post["&lt;b&gt;Postprocess&lt;/b&gt;&lt;br&gt;softmax, decode, NMS, label mapping"]
+        Pre --&gt; Infer --&gt; Post
+    end
+
+    Output["&lt;b&gt;Java Object&lt;/b&gt;&lt;br&gt;Classification, Transcription, Detection"]
+
+    Input --&gt; Pre
+    Post --&gt; Output</code></pre>
+<p>Learn more about the pipeline architecture in <a href="getting-started/how-it-works/">How It Works</a>. <code>inference4j</code> complements orchestration frameworks like <a href="https://spring.io/projects/spring-ai">Spring AI</a> and <a href="https://docs.langchain4j.dev/">LangChain4j</a> — run your guardrails, embeddings, OCR, and decision models locally right next to your LLM chains.</p>
+<div class="i4j-final-cta">
+<p><strong>Ready to run your first model in 30 seconds?</strong></p>
+<div class="i4j-hero__actions">
+<p><a class="md-button md-button--primary" href="getting-started/installation/">Get started</a>
+<a class="md-button" href="https://showcase.inference4j.dev/">Try Live Showcase ↗</a>
+<a class="md-button" href="use-cases/sentiment-analysis/">Browse use cases</a></p>
+</div>
+</div>
+
+
+
+
+
+
+
+  
+  
+
+
+
+
+  
+
+
+
+                
+              </article>
+            </div>
+          
+          
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+  
+    Made with
+    <a href="https://squidfunk.github.io/mkdocs-material/" target="_blank" rel="noopener">
+      Material for MkDocs
+    </a>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    
+      
+      
+      <script id="__config" type="application/json">{"annotate": null, "base": ".", "features": ["navigation.indexes", "content.code.copy", "content.code.annotate", "search.highlight"], "search": "assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": null}</script>
+    
+    
+      <script src="assets/javascripts/bundle.a5f9d56c.min.js"></script>
+      
+        <script src="javascripts/showcase-player.js"></script>
+      
+    
+  </body>
+</html>
